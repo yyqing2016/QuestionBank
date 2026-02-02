@@ -407,13 +407,15 @@ function WeChatPayment() {
         const id = url.searchParams.get("id");
         const vconsole = url.searchParams.get("vconsole");
         
-        // 如果 URL 中有 del 参数，清除所有缓存
+        // 如果 URL 中有 del 参数，清除所有缓存并强制刷新
         if (del) {
           clearAllCache();
-          // 清除 URL 中的 del 参数，避免刷新时重复清除
+          // 只删除 del 参数，保留其他所有 URL 参数
           url.searchParams.delete("del");
-          window.history.replaceState({}, "", url.toString());
-          // 清除后不再继续处理其他参数，直接返回
+          // 构建新的 URL（保留所有其他参数）
+          const newUrl = url.toString();
+          // 强制刷新页面，确保所有状态都被重置，URL 中已不包含 del 参数
+          window.location.href = newUrl;
           return;
         }
         
