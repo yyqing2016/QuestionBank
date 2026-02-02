@@ -283,8 +283,8 @@ function WeChatPayment() {
   // 播放按钮点击，控制权限：已支付直接播，否则触发支付流程
   const handlePlayButtonClick = async () => {
     const voiceUrl = getVoiceUrl();
-    const deviceId =
-      initialDeviceId || localStorage.getItem(LOCAL_DEVICE_KEY) || "";
+    // 优先使用 initialDeviceId（来自 URL），避免缓存冲突
+    const deviceId = initialDeviceId || "";
     
     // 检查接口返回的支付状态（优先使用接口返回的 paid 字段）
     const isPaid = voiceDetail?.data?.paid === true || hasPaidFlag;
@@ -381,16 +381,17 @@ function WeChatPayment() {
         }
         
         if (id) {
+          // 优先使用 URL 中的 id，避免缓存冲突
+          // 只在 URL 有 id 时才更新缓存（用于调试工具等场景）
           localStorage.setItem(LOCAL_DEVICE_KEY, id);
           setInitialDeviceId(id); // 保存最开始从URL获取的id，用于deviceId
           setHasPaidFlag(localStorage.getItem(`${id}_paid`) === "1");
         } else {
-          // 如果 URL 没有携带，尝试从本地读取
-          const cached = localStorage.getItem(LOCAL_DEVICE_KEY);
-          if (cached) {
-            setInitialDeviceId(cached); // 也保存到initialDeviceId
-            setHasPaidFlag(localStorage.getItem(`${cached}_paid`) === "1");
-          }
+          // 如果 URL 没有携带 id，不读取缓存（避免不同 deviceId 之间的冲突）
+          // 如果确实需要从缓存读取，应该确保当前页面确实对应该 deviceId
+          // 这里改为不自动读取，避免缓存冲突
+          setInitialDeviceId("");
+          setHasPaidFlag(false);
         }
       } catch (e) {
         // 解析失败，忽略
@@ -493,8 +494,8 @@ function WeChatPayment() {
   useEffect(() => {
     const fetchVoiceDetail = async () => {
       try {
-        const deviceId =
-          initialDeviceId || localStorage.getItem(LOCAL_DEVICE_KEY) || "";
+        // 只使用 initialDeviceId（来自 URL），避免缓存冲突
+        const deviceId = initialDeviceId || "";
         if (!deviceId) {
           return;
         }
@@ -745,8 +746,8 @@ function WeChatPayment() {
 
           // 支付成功后，重新获取语音详情以获取voiceList
           try {
-            const deviceId =
-              initialDeviceId || localStorage.getItem(LOCAL_DEVICE_KEY) || "";
+            // 只使用 initialDeviceId（来自 URL），避免缓存冲突
+            const deviceId = initialDeviceId || "";
             if (deviceId) {
               const detailUrl = `${API_BASE}iot/voice/voice-detail?deviceId=${deviceId}`;
               const detailResp = await fetch(detailUrl, {
