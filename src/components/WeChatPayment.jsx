@@ -31,6 +31,8 @@ function WeChatPayment() {
   const [matchedVoices, setMatchedVoices] = useState([]); // 匹配到的语音列表（支持多个重叠范围）
   const currentPromptingVoiceKeysRef = useRef(new Set()); // 当前正在显示提示框的语音keys集合，避免重复弹出
   const isPromptShowingRef = useRef(false); // 是否正在显示提示框（使用ref避免闭包问题）
+  const locationWatchIdRef = useRef(null); // watchPosition 的 watchId（使用ref避免闭包问题）
+  const locationTimeoutRef = useRef(null); // setTimeout 的 timeoutId（用于清理）
   const audioRef = useRef(null);
   const playingAudioRefs = useRef([]); // 跟踪所有正在播放的 audio 元素
 
@@ -561,70 +563,78 @@ function WeChatPayment() {
 
     // 当语音详情更新时，重置当前提示的语音
     currentPromptingVoiceKeysRef.current.clear();
-    isPromptShowingRef.current = false;
+    
+    // 延迟启动位置监听，避免与支付完成后的 getCurrentPosition 冲突
+    // 延迟 500ms，给支付完成后的位置检查足够时间完成
+    locationTimeoutRef.current = setTimeout(() => {
+      const watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setCurrentPosition({ latitude, longitude });
 
-    // 启动位置监听
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        setCurrentPosition({ latitude, longitude });
-
-        // 如果当前正在显示提示框，不重复弹出
-        if (isPromptShowingRef.current) {
-          return;
-        }
-
-        const voiceList = voiceDetail.data.voiceList || [];
-        const allInRange = findAllVoicesInRange(latitude, longitude, voiceList);
-        
-        if (allInRange.length === 0) {
-          currentPromptingVoiceKeysRef.current.clear();
-          return;
-        }
-
-        // 检查是否有新的语音（不在已提示的集合中）
-        const newVoices = allInRange.filter(item => !currentPromptingVoiceKeysRef.current.has(item.key));
-        
-        // 若当前有已提示的语音，检查是否仍在这些语音范围内
-        if (currentPromptingVoiceKeysRef.current.size > 0) {
-          const stillInAny = allInRange.some(item => currentPromptingVoiceKeysRef.current.has(item.key));
-          if (stillInAny && newVoices.length === 0) {
-            // 仍在已提示的语音范围内，且没有新的语音，不弹窗
+          // 如果当前正在显示提示框，不重复弹出（双重检查）
+          if (isPromptShowingRef.current) {
             return;
           }
-          // 如果离开了所有已提示的语音范围，清除标记
-          if (!stillInAny) {
+
+          const voiceList = voiceDetail.data.voiceList || [];
+          const allInRange = findAllVoicesInRange(latitude, longitude, voiceList);
+          
+          if (allInRange.length === 0) {
             currentPromptingVoiceKeysRef.current.clear();
+            return;
           }
+
+          // 检查是否有新的语音（不在已提示的集合中）
+          const newVoices = allInRange.filter(item => !currentPromptingVoiceKeysRef.current.has(item.key));
+          
+          // 若当前有已提示的语音，检查是否仍在这些语音范围内
+          if (currentPromptingVoiceKeysRef.current.size > 0) {
+            const stillInAny = allInRange.some(item => currentPromptingVoiceKeysRef.current.has(item.key));
+            if (stillInAny && newVoices.length === 0) {
+              // 仍在已提示的语音范围内，且没有新的语音，不弹窗
+              return;
+            }
+            // 如果离开了所有已提示的语音范围，清除标记
+            if (!stillInAny) {
+              currentPromptingVoiceKeysRef.current.clear();
+            }
+          }
+
+          if (isPromptShowingRef.current) return;
+          
+          // 更新已提示的语音keys集合（包含所有在范围内的语音）
+          allInRange.forEach(item => {
+            currentPromptingVoiceKeysRef.current.add(item.key);
+          });
+          
+          isPromptShowingRef.current = true;
+          setMatchedVoices(allInRange.map(item => item.voice));
+          setShowLocationPrompt(true);
+        },
+        (error) => {
+          console.error("位置监听失败:", error);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0, // 不缓存，位置变化后尽快拿到新坐标，进入新区间即可提示
         }
+      );
 
-        if (isPromptShowingRef.current) return;
-        
-        // 更新已提示的语音keys集合（包含所有在范围内的语音）
-        allInRange.forEach(item => {
-          currentPromptingVoiceKeysRef.current.add(item.key);
-        });
-        
-        isPromptShowingRef.current = true;
-        setMatchedVoices(allInRange.map(item => item.voice));
-        setShowLocationPrompt(true);
-      },
-      (error) => {
-        console.error("位置监听失败:", error);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0, // 不缓存，位置变化后尽快拿到新坐标，进入新区间即可提示
-      }
-    );
+      locationWatchIdRef.current = watchId;
+      setLocationWatchId(watchId);
+    }, 500);
 
-    setLocationWatchId(watchId);
-
-    // 清理函数：停止监听
+    // 清理函数：停止监听和定时器
     return () => {
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
+      if (locationTimeoutRef.current !== null) {
+        clearTimeout(locationTimeoutRef.current);
+        locationTimeoutRef.current = null;
+      }
+      if (locationWatchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(locationWatchIdRef.current);
+        locationWatchIdRef.current = null;
       }
     };
   }, [voiceDetail, hasPaidFlag]);
@@ -768,24 +778,29 @@ function WeChatPayment() {
                       else handlePlayAudio();
                       return;
                     }
+                    // 先设置标记，防止 watchPosition 同时触发导致重复弹窗
+                    isPromptShowingRef.current = true;
                     navigator.geolocation.getCurrentPosition(
                       (pos) => {
                         const { latitude, longitude } = pos.coords;
                         setCurrentPosition({ latitude, longitude });
                         const allInRange = findAllVoicesInRange(latitude, longitude, voiceList);
-                        if (allInRange.length > 0 && !isPromptShowingRef.current) {
+                        if (allInRange.length > 0) {
                           allInRange.forEach(item => {
                             currentPromptingVoiceKeysRef.current.add(item.key);
                           });
-                          isPromptShowingRef.current = true;
                           setMatchedVoices(allInRange.map(item => item.voice));
                           setShowLocationPrompt(true);
                           return;
                         }
+                        // 不在范围内，重置标记并播放第一个语音
+                        isPromptShowingRef.current = false;
                         if (voiceUrl) handlePlayAudio(voiceUrl);
                         else handlePlayAudio();
                       },
                       () => {
+                        // 定位失败，重置标记并播放第一个语音
+                        isPromptShowingRef.current = false;
                         if (voiceUrl) handlePlayAudio(voiceUrl);
                         else handlePlayAudio();
                       },
