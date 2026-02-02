@@ -368,12 +368,54 @@ function WeChatPayment() {
   };
 
   useEffect(() => {
+    // 清除所有缓存的函数
+    const clearAllCache = () => {
+      try {
+        // 清除所有已知的缓存项
+        localStorage.removeItem("loginResp");
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("expiresTime");
+        localStorage.removeItem("openid");
+        localStorage.removeItem(LOCAL_DEVICE_KEY);
+        
+        // 清除所有 deviceId 的支付标记（遍历 localStorage）
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.endsWith("_paid")) {
+            keysToRemove.push(key);
+          }
+        }
+        keysToRemove.forEach(key => localStorage.removeItem(key));
+        
+        // 重置状态
+        setHasPaidFlag(false);
+        setLoginResp(null);
+        setVoiceDetail(null);
+        setInitialDeviceId("");
+      } catch (e) {
+        console.error("清除缓存失败:", e);
+      }
+    };
+
     // 进入页面时获取 URL 中的 id，并缓存
     const cacheIdFromUrl = () => {
       try {
         const url = new URL(window.location.href);
+        const del = url.searchParams.get("del");
         const id = url.searchParams.get("id");
         const vconsole = url.searchParams.get("vconsole");
+        
+        // 如果 URL 中有 del 参数，清除所有缓存
+        if (del) {
+          clearAllCache();
+          // 清除 URL 中的 del 参数，避免刷新时重复清除
+          url.searchParams.delete("del");
+          window.history.replaceState({}, "", url.toString());
+          // 清除后不再继续处理其他参数，直接返回
+          return;
+        }
         
         // 检查是否显示调试工具
         if (vconsole === "1") {
