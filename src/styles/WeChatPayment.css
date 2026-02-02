@@ -213,12 +213,15 @@
   transform: translateX(-50%);
   width: calc(100% - 40px);
   max-width: 600px;
+  min-width: 200px; /* 设置最小宽度，避免文字变化导致位置移动 */
   z-index: 1000;
   padding: 1rem 2rem;
   font-size: 1.1rem;
   box-shadow: 0 6px 20px rgba(245, 87, 108, 0.5);
   background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
   border-radius: 12px 12px 0 0 !important;
+  text-align: center; /* 确保文字居中 */
+  white-space: nowrap; /* 防止文字换行 */
 }
 
 .floating-play-button:hover:not(:disabled) {
@@ -227,6 +230,12 @@
 
 .floating-play-button:active:not(:disabled) {
   box-shadow: 0 6px 20px rgba(245, 87, 108, 0.5);
+}
+
+.floating-play-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: translateX(-50%); /* 确保 disabled 状态下位置不变 */
 }
 
 /* 富文本描述样式 */

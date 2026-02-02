@@ -662,6 +662,11 @@ function WeChatPayment() {
   };
 
   const handlePayment = async () => {
+    // 防止重复点击：如果正在支付中，直接返回
+    if (loading || paymentStatus === "paying") {
+      return;
+    }
+
     // 检查授权信息，如果没有则先授权
     const cachedOpenId = localStorage.getItem("openid") || "";
     const accessToken = localStorage.getItem("accessToken") || "";
@@ -843,9 +848,14 @@ function WeChatPayment() {
       });
       setPayReq(paymentParams);
     } catch (err) {
+      // 确保错误时也重置状态，避免按钮一直处于 disabled 状态
       setPaymentStatus("failed");
       setLoading(false);
       setError(err.message || "支付过程中发生错误");
+      // 清除请求相关状态
+      setVoicePayResp(null);
+      setPayReq(null);
+      setPayResp(null);
     }
   };
 
