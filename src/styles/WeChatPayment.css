@@ -226,10 +226,12 @@
 
 .floating-play-button:hover:not(:disabled) {
   box-shadow: 0 8px 25px rgba(245, 87, 108, 0.7);
+  transform: translateX(-50%) translateY(-2px); /* 保留水平居中，避免被 .pay-button:hover 的 transform 覆盖导致右移 */
 }
 
 .floating-play-button:active:not(:disabled) {
   box-shadow: 0 6px 20px rgba(245, 87, 108, 0.5);
+  transform: translateX(-50%) translateY(0); /* 保留水平居中 */
 }
 
 .floating-play-button:disabled {
