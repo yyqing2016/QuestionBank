@@ -5,7 +5,7 @@ import PayOnline from './components/PayOnline'
 import DeviceVoiceList from './components/DeviceVoiceList'
 import './styles/App.css'
 
-const APP_VERSION = 'v1.0.7'
+const APP_VERSION = 'v1.0.8'
 
 function App() {
   const location = useLocation()

@@ -452,21 +452,21 @@ function WeChatPayment() {
 
     cacheIdFromUrl();
 
-    // 进入页面后打印已支付过的 id（从缓存读取）
-    try {
-      const paidIds = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.endsWith("_paid") && localStorage.getItem(key) === "1") {
-          paidIds.push(key.replace(/_paid$/, ""));
+    // 进入页面后延迟 2 秒打印已支付过的 id（从缓存读取）
+    const paidIdsTimer = setTimeout(() => {
+      try {
+        const paidIds = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.endsWith("_paid") && localStorage.getItem(key) === "1") {
+            paidIds.push(key.replace(/_paid$/, ""));
+          }
         }
+        console.log("已支付过的 id:", paidIds.length > 0 ? paidIds : "无");
+      } catch (e) {
+        // 忽略
       }
-      if (paidIds.length > 0) {
-        console.log("已支付过的 id:", paidIds);
-      }
-    } catch (e) {
-      // 忽略
-    }
+    }, 2000);
 
     // 检查微信授权回调参数和自动授权
     const checkWeChatAuthAndAutoAuth = async () => {
@@ -556,6 +556,8 @@ function WeChatPayment() {
     };
 
     init();
+
+    return () => clearTimeout(paidIdsTimer);
   }, []);
 
   // 页面进入时立即获取语音详情（在initialDeviceId设置后调用）
