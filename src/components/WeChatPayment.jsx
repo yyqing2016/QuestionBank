@@ -408,11 +408,29 @@ function WeChatPayment() {
         const id = url.searchParams.get("id");
         const vconsole = url.searchParams.get("vconsole");
         
-        // 如果 URL 中有 refresh 参数，删除该参数后强制刷新页面
+        // 如果 URL 中有 refresh 参数，删除该参数后强制刷新页面（确保拿到最新代码）
         if (refresh) {
           url.searchParams.delete("refresh");
+          try {
+            // 按 id 记录“刚刷新过”，避免从 id=XXX 切到 id=aaa 时误认为已刷新而不再加 refresh=1
+            sessionStorage.setItem("_payment_just_refreshed_id", id || "");
+          } catch (e) {}
           window.location.href = url.toString();
           return;
+        }
+        
+        // 带 id 进入但未带 refresh 时，仅当“当前 id 刚刷新过”才跳过，否则加 refresh=1 强制刷新，避免换 id 后仍是老版本代码
+        if (id) {
+          try {
+            const justRefreshedId = sessionStorage.getItem("_payment_just_refreshed_id");
+            if (justRefreshedId === id) {
+              sessionStorage.removeItem("_payment_just_refreshed_id");
+            } else {
+              url.searchParams.set("refresh", "1");
+              window.location.href = url.toString();
+              return;
+            }
+          } catch (e) {}
         }
         
         // 如果 URL 中有 del 参数，清除所有缓存并强制刷新
