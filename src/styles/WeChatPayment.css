@@ -7,6 +7,8 @@
   border-radius: 20px;
   padding: 2rem;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  /* 限制白色仅在卡片内绘制，避免快速滚动时全宽白块闪动 */
+  contain: layout paint;
 }
 
 .payment-info {
