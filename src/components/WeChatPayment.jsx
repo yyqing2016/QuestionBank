@@ -286,8 +286,8 @@ function WeChatPayment() {
     // 优先使用 initialDeviceId（来自 URL），避免缓存冲突
     const deviceId = initialDeviceId || "";
     
-    // 检查接口返回的支付状态（优先使用接口返回的 paid 字段）
-    const isPaid = voiceDetail?.data?.paid === true || hasPaidFlag;
+    // 支付状态仅从缓存读取，与 voice-detail 无关
+    const isPaid = hasPaidFlag;
 
     // 如果已支付，直接播放
     if (isPaid) {
@@ -403,9 +403,17 @@ function WeChatPayment() {
     const cacheIdFromUrl = () => {
       try {
         const url = new URL(window.location.href);
+        const refresh = url.searchParams.get("refresh");
         const del = url.searchParams.get("del");
         const id = url.searchParams.get("id");
         const vconsole = url.searchParams.get("vconsole");
+        
+        // 如果 URL 中有 refresh 参数，删除该参数后强制刷新页面
+        if (refresh) {
+          url.searchParams.delete("refresh");
+          window.location.href = url.toString();
+          return;
+        }
         
         // 如果 URL 中有 del 参数，清除所有缓存并强制刷新
         if (del) {
@@ -443,6 +451,22 @@ function WeChatPayment() {
     };
 
     cacheIdFromUrl();
+
+    // 进入页面后打印已支付过的 id（从缓存读取）
+    try {
+      const paidIds = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.endsWith("_paid") && localStorage.getItem(key) === "1") {
+          paidIds.push(key.replace(/_paid$/, ""));
+        }
+      }
+      if (paidIds.length > 0) {
+        console.log("已支付过的 id:", paidIds);
+      }
+    } catch (e) {
+      // 忽略
+    }
 
     // 检查微信授权回调参数和自动授权
     const checkWeChatAuthAndAutoAuth = async () => {
@@ -543,7 +567,7 @@ function WeChatPayment() {
         if (!deviceId) {
           return;
         }
-        // 页面进入时立即调用 voice-detail 接口获取语音详情（包含voiceList和paid状态）
+        // 页面进入时立即调用 voice-detail 接口获取语音详情（voiceList 等，不包含 paid；支付状态仅从缓存读取）
         const url = `${API_BASE}iot/voice/voice-detail?deviceId=${deviceId}`;
         const response = await fetch(url, {
           method: "GET",
@@ -560,11 +584,7 @@ function WeChatPayment() {
         setVoiceDetail(data);
         console.log(data)
         
-        // 如果接口返回已支付状态，更新本地标记
-        if (data?.data?.paid === true && deviceId) {
-          localStorage.setItem(`${deviceId}_paid`, "1");
-          setHasPaidFlag(true);
-        }
+        // 支付状态仅从缓存读取，voice-detail 不返回 paid，不在此处更新支付状态
       } catch (err) {
         // 获取失败，忽略
         console.error("获取语音详情失败:", err);
@@ -600,9 +620,8 @@ function WeChatPayment() {
       return;
     }
 
-    // 只有支付完成后才启动位置监听
-    const isPaid = voiceDetail?.data?.paid === true || hasPaidFlag;
-    if (!isPaid) {
+    // 只有支付完成后才启动位置监听（支付状态仅从缓存读取）
+    if (!hasPaidFlag) {
       return; // 未支付，不启动位置监听
     }
 
@@ -810,9 +829,7 @@ function WeChatPayment() {
                 const detailData = await detailResp.json();
                 if (detailData?.code === 0 && detailData?.data) {
                   setVoiceDetail(detailData);
-                  if (detailData.data.paid === true) {
-                    setHasPaidFlag(true);
-                  }
+                  // 支付状态仅从缓存读取，支付成功时已在 onSuccess 中设置 hasPaidFlag 和 localStorage
                   const voiceList = detailData.data.voiceList || [];
                   const voiceUrl = detailData.data.voiceList?.[0]?.voiceUrl || detailData.data.voiceUrl;
 
@@ -1035,7 +1052,7 @@ function WeChatPayment() {
                 )}
               </div>
             )}
-            {voiceDetail.data.paid && (
+            {hasPaidFlag && (
               <div
                 style={{
                   marginTop: "0.5rem",
@@ -1180,7 +1197,7 @@ function WeChatPayment() {
       </div>
 
       {/* 悬浮在底部的支付按钮 */}
-      {(getVoiceUrl() || (voiceDetail?.data?.voiceList && voiceDetail.data.voiceList.length > 0)) && !hasPaidFlag && voiceDetail?.data?.paid !== true && (
+      {(getVoiceUrl() || (voiceDetail?.data?.voiceList && voiceDetail.data.voiceList.length > 0)) && !hasPaidFlag && (
         <>
           {/* 底部背景遮罩层 */}
           <div className="floating-button-backdrop"></div>
