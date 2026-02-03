@@ -98,9 +98,11 @@ function WeChatPayment() {
 
   // 请求后端微信登录接口（GET）
   const handleAuthRedirect = async () => {
-    // 获取当前页面的完整路径和参数
-    const currentUrl = window.location.href.split("#")[0]; // 移除 hash，保留路径和查询参数
-    const redirectUri = currentUrl;
+    // 获取当前页面的完整路径和参数，去掉 del、refresh 等临时参数，避免授权回调带上这些参数
+    const urlObj = new URL(window.location.href.split("#")[0]);
+    urlObj.searchParams.delete("del");
+    urlObj.searchParams.delete("refresh");
+    const redirectUri = urlObj.toString();
     setAuthLoading(true);
     setError("");
 
