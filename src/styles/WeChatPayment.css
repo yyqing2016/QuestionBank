@@ -244,7 +244,12 @@
 .floating-play-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-  transform: translateX(-50%) translateZ(0);
+  transform: translateX(-50%) translateZ(0) !important; /* 使用 !important 确保不被 .pay-button 的 transition 覆盖 */
+}
+
+/* 更具体的选择器，确保支付按钮在 disabled 时保持居中（拉起支付后未完成时） */
+.pay-button.floating-play-button:disabled {
+  transform: translateX(-50%) translateZ(0) !important;
 }
 
 /* 接口报错后按钮重新 enabled 并获得焦点时，保持水平居中，避免被覆盖导致右移 */
@@ -253,6 +258,13 @@
 }
 .floating-play-button:focus-visible {
   transform: translateX(-50%) translateZ(0);
+}
+
+/* 拉起支付后，按钮在 disabled 状态下的所有伪类都保持居中 */
+.pay-button.floating-play-button:disabled:focus,
+.pay-button.floating-play-button:disabled:active,
+.pay-button.floating-play-button:disabled:hover {
+  transform: translateX(-50%) translateZ(0) !important;
 }
 
 /* 富文本描述样式 */
