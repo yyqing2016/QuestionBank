@@ -233,12 +233,20 @@
 
 .floating-play-button:hover:not(:disabled) {
   box-shadow: 0 8px 25px rgba(245, 87, 108, 0.7);
-  transform: translateX(-50%) translateY(-2px) translateZ(0);
+  /* 移除 translateY，只保留 translateX(-50%) 保持居中，避免按钮移动 */
+  transform: translateX(-50%) translateZ(0) !important;
 }
 
 .floating-play-button:active:not(:disabled) {
   box-shadow: 0 6px 20px rgba(245, 87, 108, 0.5);
-  transform: translateX(-50%) translateY(0) translateZ(0);
+  /* 移除 translateY，只保留 translateX(-50%) 保持居中，避免按钮移动 */
+  transform: translateX(-50%) translateZ(0) !important;
+}
+
+/* 确保 .pay-button 的 hover/active 不会影响悬浮按钮 */
+.pay-button.floating-play-button:hover:not(:disabled),
+.pay-button.floating-play-button:active:not(:disabled) {
+  transform: translateX(-50%) translateZ(0) !important;
 }
 
 .floating-play-button:disabled {

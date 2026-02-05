@@ -414,25 +414,35 @@ function WeChatPayment() {
         if (refresh) {
           url.searchParams.delete("refresh");
           try {
-            // 按 id 记录“刚刷新过”，避免从 id=XXX 切到 id=aaa 时误认为已刷新而不再加 refresh=1
-            sessionStorage.setItem("_payment_just_refreshed_id", id || "");
+            // 记录当前 URL（不含 refresh/del 参数）为“刚刷新过”，避免无限循环
+            const urlWithoutParams = url.toString().split('?')[0] + (id ? `?id=${id}` : '');
+            sessionStorage.setItem("_payment_just_refreshed_url", urlWithoutParams);
           } catch (e) {}
-          window.location.href = url.toString();
+          // 先更新 URL（去掉 refresh 参数），然后强制刷新以获取最新代码
+          window.history.replaceState({}, "", url.toString());
+          window.location.reload();
           return;
         }
         
-        // 带 id 进入但未带 refresh 时，仅当“当前 id 刚刷新过”才跳过，否则加 refresh=1 强制刷新，避免换 id 后仍是老版本代码
-        if (id) {
-          try {
-            const justRefreshedId = sessionStorage.getItem("_payment_just_refreshed_id");
-            if (justRefreshedId === id) {
-              sessionStorage.removeItem("_payment_just_refreshed_id");
-            } else {
-              url.searchParams.set("refresh", "1");
-              window.location.href = url.toString();
-              return;
-            }
-          } catch (e) {}
+        // 每次进入页面都强制刷新代码（除非刚刚刷新过），确保获取最新代码
+        // 使用完整的 URL（不含 refresh/del 参数）作为标记，避免换 id 后仍是旧代码
+        try {
+          const currentUrlWithoutParams = url.toString().split('?')[0] + (id ? `?id=${id}` : '');
+          const justRefreshedUrl = sessionStorage.getItem("_payment_just_refreshed_url");
+          if (justRefreshedUrl === currentUrlWithoutParams) {
+            // 当前 URL 刚刷新过，清除标记并继续
+            sessionStorage.removeItem("_payment_just_refreshed_url");
+          } else {
+            // 当前 URL 未刷新过，加 refresh=1 强制刷新
+            url.searchParams.set("refresh", "1");
+            window.location.href = url.toString();
+            return;
+          }
+        } catch (e) {
+          // 如果 sessionStorage 出错，也强制刷新以确保获取最新代码
+          url.searchParams.set("refresh", "1");
+          window.location.href = url.toString();
+          return;
         }
         
         // 如果 URL 中有 del 参数，清除所有缓存并强制刷新
