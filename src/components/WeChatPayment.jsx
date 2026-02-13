@@ -62,7 +62,7 @@ function WeChatPayment() {
       const data = await response.json();
       setLoginResp(data);
 
-      // 处理登录成功的情况
+        // 处理登录成功的情况
       if (data.code === 0 || data.code === "0") {
         // 如果返回了用户信息，保存到本地
         if (data.data) {
@@ -75,10 +75,49 @@ function WeChatPayment() {
           } catch (e) {
             // 缓存失败，忽略
           }
-          if (accessToken) localStorage.setItem("accessToken", accessToken);
+          if (accessToken) {
+            localStorage.setItem("accessToken", accessToken);
+            const currentTime = Date.now();
+            // 保存获取 token 的时间戳（用于计算是否超过30分钟）
+            localStorage.setItem("tokenCreateTime", String(currentTime));
+
+            // 如果接口返回了 expiresTime，需要判断是时间戳还是有效时长
+            if (expiresTime) {
+              const expiresValue = parseInt(expiresTime, 10);
+              let expiresTimestamp;
+
+              if (expiresValue < 10000000000) {
+                // 小于10位数，可能是秒级时间戳或有效时长（秒）
+                if (expiresValue < 86400) {
+                  // 小于一天的秒数，视为有效时长（秒），转换为毫秒后加上当前时间
+                  expiresTimestamp = currentTime + expiresValue * 1000;
+                } else {
+                  // 视为秒级时间戳，转换为毫秒
+                  expiresTimestamp = expiresValue * 1000;
+                }
+              } else if (expiresValue < 1000000000000) {
+                // 10-12位数，可能是秒级时间戳
+                expiresTimestamp = expiresValue * 1000;
+              } else {
+                // 13位数及以上，已经是毫秒级时间戳
+                expiresTimestamp = expiresValue;
+              }
+
+              // 确保过期时间不早于当前时间，如果接口返回的时间已过期，使用默认30分钟
+              if (expiresTimestamp <= currentTime) {
+                expiresTimestamp = currentTime + 30 * 60 * 1000;
+              }
+
+              localStorage.setItem("expiresTime", String(expiresTimestamp));
+            } else {
+              // 默认30分钟过期（从当前时间开始计算）
+              localStorage.setItem(
+                "expiresTime",
+                String(currentTime + 30 * 60 * 1000)
+              );
+            }
+          }
           if (refreshToken) localStorage.setItem("refreshToken", refreshToken);
-          if (expiresTime)
-            localStorage.setItem("expiresTime", String(expiresTime));
           if (openid) localStorage.setItem("openid", openid);
         }
         // 清除URL中的code和state参数，避免重复请求
@@ -282,6 +321,133 @@ function WeChatPayment() {
     return voiceDetail.data.voiceUrl || null;
   };
 
+  // 检查 accessToken 是否过期
+  const checkAccessTokenExpired = () => {
+    const accessToken = localStorage.getItem("accessToken");
+    const expiresTime = localStorage.getItem("expiresTime");
+    const tokenCreateTime = localStorage.getItem("tokenCreateTime");
+
+    if (!accessToken) {
+      return true; // 没有 token，视为过期
+    }
+
+    const currentTimestamp = Date.now();
+
+    // 优先使用 expiresTime（接口返回的过期时间点）
+    if (expiresTime) {
+      try {
+        const expiresTimestamp = parseInt(expiresTime, 10);
+        // 检查是否过期（提前 1 分钟检查，避免在接口调用时刚好过期）
+        const isExpired = currentTimestamp >= expiresTimestamp - 60000;
+        return isExpired;
+      } catch (e) {
+        // 解析失败，使用备用方案
+      }
+    }
+
+    // 如果没有 expiresTime，使用 tokenCreateTime 计算（30分钟有效期）
+    if (tokenCreateTime) {
+      try {
+        const createTimestamp = parseInt(tokenCreateTime, 10);
+        const thirtyMinutes = 30 * 60 * 1000; // 30分钟的毫秒数
+        // 检查是否超过30分钟（提前 1 分钟检查）
+        const isExpired =
+          currentTimestamp - createTimestamp >= thirtyMinutes - 60000;
+        return isExpired;
+      } catch (e) {
+        // 解析失败，视为过期
+        return true;
+      }
+    }
+
+    // 既没有 expiresTime 也没有 tokenCreateTime，视为过期
+    return true;
+  };
+
+  // 刷新 accessToken
+  const refreshAccessToken = async () => {
+    const refreshToken = localStorage.getItem("refreshToken");
+    if (!refreshToken) {
+      throw new Error("没有 refreshToken，需要重新授权");
+    }
+
+    try {
+      const response = await fetch(`${API_BASE}member/auth/refresh-token`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ refreshToken }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`刷新 token 请求失败: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (result.code === 0 || result.code === "0") {
+        if (result.data) {
+          const { accessToken, refreshToken: newRefreshToken, expiresTime } =
+            result.data || {};
+
+          if (accessToken) {
+            localStorage.setItem("accessToken", accessToken);
+            const currentTime = Date.now();
+            localStorage.setItem("tokenCreateTime", String(currentTime));
+
+            // 保存新的 refreshToken（如果有）
+            if (newRefreshToken) {
+              localStorage.setItem("refreshToken", newRefreshToken);
+            }
+
+            // 处理过期时间
+            if (expiresTime) {
+              const expiresValue = parseInt(expiresTime, 10);
+              let expiresTimestamp;
+
+              if (expiresValue < 10000000000) {
+                if (expiresValue < 86400) {
+                  expiresTimestamp = currentTime + expiresValue * 1000;
+                } else {
+                  expiresTimestamp = expiresValue * 1000;
+                }
+              } else if (expiresValue < 1000000000000) {
+                expiresTimestamp = expiresValue * 1000;
+              } else {
+                expiresTimestamp = expiresValue;
+              }
+
+              if (expiresTimestamp <= currentTime) {
+                expiresTimestamp = currentTime + 30 * 60 * 1000;
+              }
+
+              localStorage.setItem("expiresTime", String(expiresTimestamp));
+            } else {
+              localStorage.setItem(
+                "expiresTime",
+                String(currentTime + 30 * 60 * 1000)
+              );
+            }
+
+            return accessToken;
+          } else {
+            throw new Error("刷新 token 成功但未返回新的 accessToken");
+          }
+        } else {
+          throw new Error("刷新 token 返回数据格式错误");
+        }
+      } else {
+        throw new Error(
+          result.msg || result.message || "刷新 token 失败"
+        );
+      }
+    } catch (err) {
+      console.error("Refresh token error:", err);
+      throw err;
+    }
+  };
+
   // 播放按钮点击，控制权限：已支付直接播，否则触发支付流程
   const handlePlayButtonClick = async () => {
     const voiceUrl = getVoiceUrl();
@@ -378,6 +544,7 @@ function WeChatPayment() {
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
         localStorage.removeItem("expiresTime");
+        localStorage.removeItem("tokenCreateTime");
         localStorage.removeItem("openid");
         localStorage.removeItem(LOCAL_DEVICE_KEY);
         
@@ -756,20 +923,37 @@ function WeChatPayment() {
     currentPromptingVoiceKeysRef.current.clear();
   };
 
-  const handlePayment = async () => {
+  const handlePayment = async (retryAfterRefresh = false) => {
     // 防止重复点击：如果正在支付中，直接返回
     if (loading || paymentStatus === "paying") {
       return;
     }
 
     // 检查授权信息，如果没有则先授权
-    const cachedOpenId = localStorage.getItem("openid") || "";
-    const accessToken = localStorage.getItem("accessToken") || "";
+    let cachedOpenId = localStorage.getItem("openid") || "";
+    let accessToken = localStorage.getItem("accessToken") || "";
     
     if (!cachedOpenId || !accessToken) {
       // 尚未登录，先授权
       handleAuthRedirect();
       return;
+    }
+
+    // 检查 token 是否过期，如果过期则尝试刷新
+    if (!retryAfterRefresh && checkAccessTokenExpired()) {
+      try {
+        accessToken = await refreshAccessToken();
+        // 刷新成功，使用新 token 继续
+      } catch (refreshError) {
+        // 刷新失败，清除认证信息并重新授权
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("expiresTime");
+        localStorage.removeItem("tokenCreateTime");
+        localStorage.removeItem("openid");
+        handleAuthRedirect();
+        return;
+      }
     }
 
     setLoading(true);
@@ -789,26 +973,102 @@ function WeChatPayment() {
       };
       setVoicePayReq(payload);
 
+      // 使用最新的 token（可能已经刷新过）
+      const currentToken = localStorage.getItem("accessToken") || accessToken;
+
       // 调用后端下单接口
       const orderResp = await fetch(`${API_BASE}iot/voice/create-voice-pay`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
+          Authorization: `Bearer ${currentToken}`,
         },
         body: JSON.stringify(payload),
       });
 
-      if (!orderResp.ok) {
-        throw new Error(`下单请求失败: ${orderResp.status}`);
+      // 如果返回 401 或 403，尝试刷新 token 并重试
+      if (orderResp.status === 401 || orderResp.status === 403) {
+        // 如果已经重试过，说明刷新失败，清除认证信息并重新授权
+        if (retryAfterRefresh) {
+          localStorage.removeItem("accessToken");
+          localStorage.removeItem("refreshToken");
+          localStorage.removeItem("expiresTime");
+          localStorage.removeItem("tokenCreateTime");
+          localStorage.removeItem("openid");
+          setLoading(false);
+          setPaymentStatus("idle");
+          handleAuthRedirect();
+          return;
+        }
+
+        // 尝试刷新 token
+        try {
+          await refreshAccessToken();
+          // 刷新成功，使用新 token 重试请求
+          return handlePayment(true);
+        } catch (refreshError) {
+          // 刷新失败，清除认证信息并重新授权
+          localStorage.removeItem("accessToken");
+          localStorage.removeItem("refreshToken");
+          localStorage.removeItem("expiresTime");
+          localStorage.removeItem("tokenCreateTime");
+          localStorage.removeItem("openid");
+          setLoading(false);
+          setPaymentStatus("idle");
+          handleAuthRedirect();
+          return;
+        }
       }
 
-      const orderData = await orderResp.json();
-      setVoicePayResp(orderData);
+      // 先尝试解析响应，即使 HTTP 状态码不是 200，也可能包含错误信息
+      let orderData;
+      try {
+        orderData = await orderResp.json();
+        setVoicePayResp(orderData);
+      } catch (parseError) {
+        // JSON 解析失败，使用 HTTP 状态码作为错误信息
+        if (!orderResp.ok) {
+          throw new Error(`下单请求失败: HTTP ${orderResp.status}`);
+        }
+        throw new Error("下单返回数据解析失败");
+      }
+
+      // 如果 HTTP 状态码不是 200，但能解析 JSON，优先使用业务错误信息
+
+      console.log("orderData",orderData);
+
+      if (!orderResp.ok) {
+        const errorMessage = orderData?.message || orderData?.msg || `下单请求失败: HTTP ${orderResp.status}`;
+        throw new Error(errorMessage);
+      }
 
       // 从下单响应的data字段中提取支付参数
+      // 先检查 code === 500 的情况（此时只有 msg，没有 data）
+      if (orderData?.code === 500 && !retryAfterRefresh) {
+        // code 500 按照 token 过期处理，尝试刷新 token 并重试
+        try {
+          await refreshAccessToken();
+          // 刷新成功，使用新 token 重试请求
+          return handlePayment(true);
+        } catch (refreshError) {
+          // 刷新失败，清除认证信息并重新授权
+          localStorage.removeItem("accessToken");
+          localStorage.removeItem("refreshToken");
+          localStorage.removeItem("expiresTime");
+          localStorage.removeItem("tokenCreateTime");
+          localStorage.removeItem("openid");
+          setLoading(false);
+          setPaymentStatus("idle");
+          handleAuthRedirect();
+          return;
+        }
+      }
+      
+      // 检查其他错误情况（code 不为 0 或没有 data）
       if (!orderData || orderData.code !== 0 || !orderData.data) {
-        throw new Error("下单返回数据格式错误");
+        // 其他错误码或已经重试过，显示详细的错误信息
+        const errorMessage = orderData?.message || orderData?.msg || `下单失败（错误码: ${orderData?.code || '未知'}）`;
+        throw new Error(errorMessage);
       }
 
       const paymentData = orderData.data;
@@ -1142,6 +1402,7 @@ function WeChatPayment() {
                    localStorage.removeItem("accessToken");
                    localStorage.removeItem("refreshToken");
                    localStorage.removeItem("expiresTime");
+                   localStorage.removeItem("tokenCreateTime");
                    localStorage.removeItem("openid");
                    localStorage.removeItem(LOCAL_DEVICE_KEY);
                    
@@ -1313,7 +1574,7 @@ function WeChatPayment() {
                   内，是否播放解说？
                 </>
               ) : (
-                <>
+                <>一天
                   当前在 <span style={{ fontWeight: 600, color: "#333" }}>{matchedVoices.length} 个语音范围</span> 的重叠区域内，请选择要播放的语音：
                 </>
               )}
