@@ -62,7 +62,7 @@ function WeChatPayment() {
       const data = await response.json();
       setLoginResp(data);
 
-        // 处理登录成功的情况
+      // 处理登录成功的情况
       if (data.code === 0 || data.code === "0") {
         // 如果返回了用户信息，保存到本地
         if (data.data) {
@@ -113,7 +113,7 @@ function WeChatPayment() {
               // 默认30分钟过期（从当前时间开始计算）
               localStorage.setItem(
                 "expiresTime",
-                String(currentTime + 30 * 60 * 1000)
+                String(currentTime + 30 * 60 * 1000),
               );
             }
           }
@@ -147,7 +147,7 @@ function WeChatPayment() {
 
     try {
       const url = `${API_BASE}member/auth/fwh-redirect?redirectUri=${encodeURIComponent(
-        redirectUri
+        redirectUri,
       )}`;
       const response = await fetch(url, {
         method: "GET",
@@ -180,13 +180,13 @@ function WeChatPayment() {
   // 暂停所有正在播放的音频（除了指定的 audio 元素）
   const pauseAllOtherAudios = (currentAudio) => {
     // 暂停所有 DOM 中的 audio 元素
-    const allAudios = document.querySelectorAll('audio');
+    const allAudios = document.querySelectorAll("audio");
     allAudios.forEach((audio) => {
       if (audio !== currentAudio && !audio.paused) {
         audio.pause();
       }
     });
-    
+
     // 暂停所有通过 new Audio() 创建的音频对象
     playingAudioRefs.current.forEach((audio) => {
       if (audio !== currentAudio && !audio.paused) {
@@ -199,18 +199,20 @@ function WeChatPayment() {
   const handlePlayAudio = (voiceUrl) => {
     // 先暂停所有其他正在播放的音频
     pauseAllOtherAudios(null);
-    
+
     // 如果有voiceUrl，播放该语音
     if (voiceUrl) {
       const audio = new Audio(voiceUrl);
       // 将新创建的 audio 对象添加到跟踪列表
       playingAudioRefs.current.push(audio);
-      
+
       // 当音频播放结束时，从跟踪列表中移除
-      audio.addEventListener('ended', () => {
-        playingAudioRefs.current = playingAudioRefs.current.filter(a => a !== audio);
+      audio.addEventListener("ended", () => {
+        playingAudioRefs.current = playingAudioRefs.current.filter(
+          (a) => a !== audio,
+        );
       });
-      
+
       audio.play().catch((err) => {
         // 如果播放失败，使用Web Audio API作为备选方案
         playAudio();
@@ -259,7 +261,7 @@ function WeChatPayment() {
       userLat,
       userLon,
       voice.latitude,
-      voice.longitude
+      voice.longitude,
     );
     const radius = voice.allowableDistance / 2;
     return distance <= radius ? distance : null;
@@ -287,7 +289,12 @@ function WeChatPayment() {
       const d = getDistanceIfInRange(latitude, longitude, v);
       if (d != null) {
         seenLocations.add(locationKey);
-        inRange.push({ voice: v, distance: d, key: getVoiceKey(v, i), index: i });
+        inRange.push({
+          voice: v,
+          distance: d,
+          key: getVoiceKey(v, i),
+          index: i,
+        });
       }
     }
     if (inRange.length === 0) return [];
@@ -309,14 +316,20 @@ function WeChatPayment() {
   // 获取第一个可用的语音URL（支持voiceList数组或单个voiceUrl）
   const getVoiceUrl = () => {
     if (!voiceDetail?.data) return null;
-    
+
     // 优先使用 voiceList 数组
-    if (voiceDetail.data.voiceList && Array.isArray(voiceDetail.data.voiceList) && voiceDetail.data.voiceList.length > 0) {
+    if (
+      voiceDetail.data.voiceList &&
+      Array.isArray(voiceDetail.data.voiceList) &&
+      voiceDetail.data.voiceList.length > 0
+    ) {
       // 按 sort 排序，取第一个
-      const sortedList = [...voiceDetail.data.voiceList].sort((a, b) => (a.sort || 0) - (b.sort || 0));
+      const sortedList = [...voiceDetail.data.voiceList].sort(
+        (a, b) => (a.sort || 0) - (b.sort || 0),
+      );
       return sortedList[0]?.voiceUrl || null;
     }
-    
+
     // 兼容单个 voiceUrl
     return voiceDetail.data.voiceUrl || null;
   };
@@ -388,8 +401,11 @@ function WeChatPayment() {
 
       if (result.code === 0 || result.code === "0") {
         if (result.data) {
-          const { accessToken, refreshToken: newRefreshToken, expiresTime } =
-            result.data || {};
+          const {
+            accessToken,
+            refreshToken: newRefreshToken,
+            expiresTime,
+          } = result.data || {};
 
           if (accessToken) {
             localStorage.setItem("accessToken", accessToken);
@@ -426,7 +442,7 @@ function WeChatPayment() {
             } else {
               localStorage.setItem(
                 "expiresTime",
-                String(currentTime + 30 * 60 * 1000)
+                String(currentTime + 30 * 60 * 1000),
               );
             }
 
@@ -438,9 +454,7 @@ function WeChatPayment() {
           throw new Error("刷新 token 返回数据格式错误");
         }
       } else {
-        throw new Error(
-          result.msg || result.message || "刷新 token 失败"
-        );
+        throw new Error(result.msg || result.message || "刷新 token 失败");
       }
     } catch (err) {
       console.error("Refresh token error:", err);
@@ -453,7 +467,7 @@ function WeChatPayment() {
     const voiceUrl = getVoiceUrl();
     // 优先使用 initialDeviceId（来自 URL），避免缓存冲突
     const deviceId = initialDeviceId || "";
-    
+
     // 支付状态仅从缓存读取，与 voice-detail 无关
     const isPaid = hasPaidFlag;
 
@@ -476,7 +490,9 @@ function WeChatPayment() {
             if (detailData?.code === 0 && detailData?.data) {
               setVoiceDetail(detailData);
               // 重新获取voiceUrl
-              const newVoiceUrl = detailData.data.voiceList?.[0]?.voiceUrl || detailData.data.voiceUrl;
+              const newVoiceUrl =
+                detailData.data.voiceList?.[0]?.voiceUrl ||
+                detailData.data.voiceUrl;
               if (newVoiceUrl) {
                 handlePlayAudio(newVoiceUrl);
                 return;
@@ -495,7 +511,7 @@ function WeChatPayment() {
     // 未支付，需要先授权、下单、支付
     const cachedOpenId = localStorage.getItem("openid") || "";
     const accessToken = localStorage.getItem("accessToken") || "";
-    
+
     // 如果尚未登录，先授权
     if (!cachedOpenId || !accessToken) {
       // 尚未登录，先授权
@@ -547,7 +563,7 @@ function WeChatPayment() {
         localStorage.removeItem("tokenCreateTime");
         localStorage.removeItem("openid");
         localStorage.removeItem(LOCAL_DEVICE_KEY);
-        
+
         // 清除所有 deviceId 的支付标记（遍历 localStorage）
         const keysToRemove = [];
         for (let i = 0; i < localStorage.length; i++) {
@@ -556,8 +572,8 @@ function WeChatPayment() {
             keysToRemove.push(key);
           }
         }
-        keysToRemove.forEach(key => localStorage.removeItem(key));
-        
+        keysToRemove.forEach((key) => localStorage.removeItem(key));
+
         // 重置状态
         setHasPaidFlag(false);
         setLoginResp(null);
@@ -576,26 +592,33 @@ function WeChatPayment() {
         const del = url.searchParams.get("del");
         const id = url.searchParams.get("id");
         const vconsole = url.searchParams.get("vconsole");
-        
+
         // 如果 URL 中有 refresh 参数，删除该参数后强制刷新页面（确保拿到最新代码）
         if (refresh) {
           url.searchParams.delete("refresh");
           try {
             // 记录当前 URL（不含 refresh/del 参数）为“刚刷新过”，避免无限循环
-            const urlWithoutParams = url.toString().split('?')[0] + (id ? `?id=${id}` : '');
-            sessionStorage.setItem("_payment_just_refreshed_url", urlWithoutParams);
+            const urlWithoutParams =
+              url.toString().split("?")[0] + (id ? `?id=${id}` : "");
+            sessionStorage.setItem(
+              "_payment_just_refreshed_url",
+              urlWithoutParams,
+            );
           } catch (e) {}
           // 先更新 URL（去掉 refresh 参数），然后强制刷新以获取最新代码
           window.history.replaceState({}, "", url.toString());
           window.location.reload();
           return;
         }
-        
+
         // 每次进入页面都强制刷新代码（除非刚刚刷新过），确保获取最新代码
         // 使用完整的 URL（不含 refresh/del 参数）作为标记，避免换 id 后仍是旧代码
         try {
-          const currentUrlWithoutParams = url.toString().split('?')[0] + (id ? `?id=${id}` : '');
-          const justRefreshedUrl = sessionStorage.getItem("_payment_just_refreshed_url");
+          const currentUrlWithoutParams =
+            url.toString().split("?")[0] + (id ? `?id=${id}` : "");
+          const justRefreshedUrl = sessionStorage.getItem(
+            "_payment_just_refreshed_url",
+          );
           if (justRefreshedUrl === currentUrlWithoutParams) {
             // 当前 URL 刚刷新过，清除标记并继续
             sessionStorage.removeItem("_payment_just_refreshed_url");
@@ -611,7 +634,7 @@ function WeChatPayment() {
           window.location.href = url.toString();
           return;
         }
-        
+
         // 如果 URL 中有 del 参数，清除所有缓存并强制刷新
         if (del) {
           clearAllCache();
@@ -623,12 +646,12 @@ function WeChatPayment() {
           window.location.href = newUrl;
           return;
         }
-        
+
         // 检查是否显示调试工具
         if (vconsole === "1") {
           setShowDebugTools(true);
         }
-        
+
         if (id) {
           // 优先使用 URL 中的 id，避免缓存冲突
           // 只在 URL 有 id 时才更新缓存（用于调试工具等场景）
@@ -655,7 +678,11 @@ function WeChatPayment() {
         const paidIds = [];
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
-          if (key && key.endsWith("_paid") && localStorage.getItem(key) === "1") {
+          if (
+            key &&
+            key.endsWith("_paid") &&
+            localStorage.getItem(key) === "1"
+          ) {
             paidIds.push(key.replace(/_paid$/, ""));
           }
         }
@@ -709,7 +736,7 @@ function WeChatPayment() {
       try {
         const currentUrl = window.location.href.split("#")[0];
         const requestUrl = `${API_BASE}member/auth/create-weixin-jsapi-signature?url=${encodeURIComponent(
-          currentUrl
+          currentUrl,
         )}`;
         const requestHeaders = { "Content-Type": "application/json" };
         const requestParams = { url: currentUrl };
@@ -781,8 +808,8 @@ function WeChatPayment() {
 
         const data = await response.json();
         setVoiceDetail(data);
-        console.log(data)
-        
+        console.log(data);
+
         // 支付状态仅从缓存读取，voice-detail 不返回 paid，不在此处更新支付状态
       } catch (err) {
         // 获取失败，忽略
@@ -815,7 +842,10 @@ function WeChatPayment() {
     }
 
     // 如果没有语音详情，不启动监听
-    if (!voiceDetail?.data?.voiceList || voiceDetail.data.voiceList.length === 0) {
+    if (
+      !voiceDetail?.data?.voiceList ||
+      voiceDetail.data.voiceList.length === 0
+    ) {
       return;
     }
 
@@ -826,7 +856,7 @@ function WeChatPayment() {
 
     // 当语音详情更新时，重置当前提示的语音
     currentPromptingVoiceKeysRef.current.clear();
-    
+
     // 延迟启动位置监听，避免与支付完成后的 getCurrentPosition 冲突
     // 延迟 500ms，给支付完成后的位置检查足够时间完成
     locationTimeoutRef.current = setTimeout(() => {
@@ -841,19 +871,27 @@ function WeChatPayment() {
           }
 
           const voiceList = voiceDetail.data.voiceList || [];
-          const allInRange = findAllVoicesInRange(latitude, longitude, voiceList);
-          
+          const allInRange = findAllVoicesInRange(
+            latitude,
+            longitude,
+            voiceList,
+          );
+
           if (allInRange.length === 0) {
             currentPromptingVoiceKeysRef.current.clear();
             return;
           }
 
           // 检查是否有新的语音（不在已提示的集合中）
-          const newVoices = allInRange.filter(item => !currentPromptingVoiceKeysRef.current.has(item.key));
-          
+          const newVoices = allInRange.filter(
+            (item) => !currentPromptingVoiceKeysRef.current.has(item.key),
+          );
+
           // 若当前有已提示的语音，检查是否仍在这些语音范围内
           if (currentPromptingVoiceKeysRef.current.size > 0) {
-            const stillInAny = allInRange.some(item => currentPromptingVoiceKeysRef.current.has(item.key));
+            const stillInAny = allInRange.some((item) =>
+              currentPromptingVoiceKeysRef.current.has(item.key),
+            );
             if (stillInAny && newVoices.length === 0) {
               // 仍在已提示的语音范围内，且没有新的语音，不弹窗
               return;
@@ -865,14 +903,14 @@ function WeChatPayment() {
           }
 
           if (isPromptShowingRef.current) return;
-          
+
           // 更新已提示的语音keys集合（包含所有在范围内的语音）
-          allInRange.forEach(item => {
+          allInRange.forEach((item) => {
             currentPromptingVoiceKeysRef.current.add(item.key);
           });
-          
+
           isPromptShowingRef.current = true;
-          setMatchedVoices(allInRange.map(item => item.voice));
+          setMatchedVoices(allInRange.map((item) => item.voice));
           setShowLocationPrompt(true);
         },
         (error) => {
@@ -882,7 +920,7 @@ function WeChatPayment() {
           enableHighAccuracy: true,
           timeout: 15000,
           maximumAge: 0, // 不缓存，位置变化后尽快拿到新坐标，进入新区间即可提示
-        }
+        },
       );
 
       locationWatchIdRef.current = watchId;
@@ -924,6 +962,18 @@ function WeChatPayment() {
   };
 
   const handlePayment = async (retryAfterRefresh = false) => {
+    // 如果第一个参数是事件对象（React onClick 传递的），则忽略它，使用默认值 false
+    // 检查是否是 React 事件对象：有 nativeEvent 或 type 属性且不是布尔值
+    if (
+      retryAfterRefresh &&
+      typeof retryAfterRefresh === 'object' &&
+      (retryAfterRefresh.nativeEvent || retryAfterRefresh.type === 'click')
+    ) {
+      retryAfterRefresh = false;
+    }
+    // 确保 retryAfterRefresh 是布尔值
+    retryAfterRefresh = retryAfterRefresh === true;
+    console.log("handlePayment 调用，retryAfterRefresh:", retryAfterRefresh);
     // 防止重复点击：如果正在支付中，直接返回
     if (loading || paymentStatus === "paying") {
       return;
@@ -932,7 +982,7 @@ function WeChatPayment() {
     // 检查授权信息，如果没有则先授权
     let cachedOpenId = localStorage.getItem("openid") || "";
     let accessToken = localStorage.getItem("accessToken") || "";
-    
+
     if (!cachedOpenId || !accessToken) {
       // 尚未登录，先授权
       handleAuthRedirect();
@@ -1024,50 +1074,94 @@ function WeChatPayment() {
       let orderData;
       try {
         orderData = await orderResp.json();
+        console.log("orderData111", orderData);
         setVoicePayResp(orderData);
+        console.log("orderData222", orderData);
+        
+        // 调试日志：检查各个条件
+        console.log("调试条件检查:", {
+          orderData: !!orderData,
+          code: orderData?.code,
+          codeType: typeof orderData?.code,
+          codeIs500: orderData?.code === 500,
+          codeIsString500: orderData?.code === "500",
+          retryAfterRefresh: retryAfterRefresh,
+          notRetryAfterRefresh: !retryAfterRefresh
+        });
+        
+        // 立即检查 code === 500 的情况（此时只有 msg，没有 data），优先于 HTTP 状态码检查
+        // 因为 code 500 需要按 token 过期处理，刷新 token 并重试
+        // 只重试一次，避免无限循环
+        if (
+          orderData &&
+          (orderData.code === 500 || orderData.code === "500") &&
+          !retryAfterRefresh
+        ) {
+          console.log("检测到 code 500，开始刷新 token", orderData);
+          // code 500 按照 token 过期处理，尝试刷新 token 并重试
+          try {
+            await refreshAccessToken();
+            console.log("token 刷新成功，重试支付请求");
+            // 刷新成功，使用新 token 重试请求（只重试一次）
+            return handlePayment(true);
+          } catch (refreshError) {
+            console.log("token 刷新失败", refreshError);
+            // 刷新失败，清除认证信息并重新授权
+            localStorage.removeItem("accessToken");
+            localStorage.removeItem("refreshToken");
+            localStorage.removeItem("expiresTime");
+            localStorage.removeItem("tokenCreateTime");
+            localStorage.removeItem("openid");
+            setLoading(false);
+            setPaymentStatus("idle");
+            handleAuthRedirect();
+            return;
+          }
+        }
+        
+        // 如果重试后还是 code 500，说明不是 token 问题，直接显示错误
+        if (
+          orderData &&
+          (orderData.code === 500 || orderData.code === "500") &&
+          retryAfterRefresh
+        ) {
+          console.log("重试后仍返回 code 500，显示错误信息");
+          const errorMessage =
+            orderData?.message ||
+            orderData?.msg ||
+            `下单失败（错误码: ${orderData?.code || "未知"}）`;
+          setLoading(false);
+          setPaymentStatus("failed");
+          setError(errorMessage);
+          return;
+        }
       } catch (parseError) {
+        console.log("parseError", parseError);
         // JSON 解析失败，使用 HTTP 状态码作为错误信息
         if (!orderResp.ok) {
+        console.log("!orderResp.ok", orderResp.ok);
           throw new Error(`下单请求失败: HTTP ${orderResp.status}`);
         }
+        console.log("throw new Error");
         throw new Error("下单返回数据解析失败");
       }
 
       // 如果 HTTP 状态码不是 200，但能解析 JSON，优先使用业务错误信息
-
-      console.log("orderData",orderData);
-
       if (!orderResp.ok) {
-        const errorMessage = orderData?.message || orderData?.msg || `下单请求失败: HTTP ${orderResp.status}`;
+        const errorMessage =
+          orderData?.message ||
+          orderData?.msg ||
+          `下单请求失败: HTTP ${orderResp.status}`;
         throw new Error(errorMessage);
       }
 
-      // 从下单响应的data字段中提取支付参数
-      // 先检查 code === 500 的情况（此时只有 msg，没有 data）
-      if (orderData?.code === 500 && !retryAfterRefresh) {
-        // code 500 按照 token 过期处理，尝试刷新 token 并重试
-        try {
-          await refreshAccessToken();
-          // 刷新成功，使用新 token 重试请求
-          return handlePayment(true);
-        } catch (refreshError) {
-          // 刷新失败，清除认证信息并重新授权
-          localStorage.removeItem("accessToken");
-          localStorage.removeItem("refreshToken");
-          localStorage.removeItem("expiresTime");
-          localStorage.removeItem("tokenCreateTime");
-          localStorage.removeItem("openid");
-          setLoading(false);
-          setPaymentStatus("idle");
-          handleAuthRedirect();
-          return;
-        }
-      }
-      
       // 检查其他错误情况（code 不为 0 或没有 data）
       if (!orderData || orderData.code !== 0 || !orderData.data) {
         // 其他错误码或已经重试过，显示详细的错误信息
-        const errorMessage = orderData?.message || orderData?.msg || `下单失败（错误码: ${orderData?.code || '未知'}）`;
+        const errorMessage =
+          orderData?.message ||
+          orderData?.msg ||
+          `下单失败（错误码: ${orderData?.code || "未知"}）`;
         throw new Error(errorMessage);
       }
 
@@ -1123,7 +1217,9 @@ function WeChatPayment() {
                   setVoiceDetail(detailData);
                   // 支付状态仅从缓存读取，支付成功时已在 onSuccess 中设置 hasPaidFlag 和 localStorage
                   const voiceList = detailData.data.voiceList || [];
-                  const voiceUrl = detailData.data.voiceList?.[0]?.voiceUrl || detailData.data.voiceUrl;
+                  const voiceUrl =
+                    detailData.data.voiceList?.[0]?.voiceUrl ||
+                    detailData.data.voiceUrl;
 
                   // 支付完成：检查是否在语音播放范围内
                   const runLocationCheck = () => {
@@ -1143,12 +1239,18 @@ function WeChatPayment() {
                       (pos) => {
                         const { latitude, longitude } = pos.coords;
                         setCurrentPosition({ latitude, longitude });
-                        const allInRange = findAllVoicesInRange(latitude, longitude, voiceList);
+                        const allInRange = findAllVoicesInRange(
+                          latitude,
+                          longitude,
+                          voiceList,
+                        );
                         if (allInRange.length > 0) {
-                          allInRange.forEach(item => {
+                          allInRange.forEach((item) => {
                             currentPromptingVoiceKeysRef.current.add(item.key);
                           });
-                          setMatchedVoices(allInRange.map(item => item.voice));
+                          setMatchedVoices(
+                            allInRange.map((item) => item.voice),
+                          );
                           setShowLocationPrompt(true);
                           return;
                         }
@@ -1163,11 +1265,23 @@ function WeChatPayment() {
                         if (voiceUrl) handlePlayAudio(voiceUrl);
                         else handlePlayAudio();
                       },
-                      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                      {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0,
+                      },
                     );
                   };
 
-                  if (voiceList.length === 0 || !voiceList.some((v) => v.latitude != null && v.longitude != null && v.allowableDistance != null)) {
+                  if (
+                    voiceList.length === 0 ||
+                    !voiceList.some(
+                      (v) =>
+                        v.latitude != null &&
+                        v.longitude != null &&
+                        v.allowableDistance != null,
+                    )
+                  ) {
                     if (voiceUrl) handlePlayAudio(voiceUrl);
                     else handlePlayAudio();
                   } else {
@@ -1240,7 +1354,9 @@ function WeChatPayment() {
                 />
               </div>
             )}
-            {(getVoiceUrl() || (voiceDetail.data.voiceList && voiceDetail.data.voiceList.length > 0)) && (
+            {(getVoiceUrl() ||
+              (voiceDetail.data.voiceList &&
+                voiceDetail.data.voiceList.length > 0)) && (
               <div style={{ marginTop: "0.75rem" }}>
                 <div
                   style={{
@@ -1250,40 +1366,60 @@ function WeChatPayment() {
                   }}
                 >
                   语音
-                  {voiceDetail.data.voiceList && voiceDetail.data.voiceList.length > 1 && (
-                    <span style={{ fontSize: "0.85rem", color: "#999", marginLeft: "0.5rem" }}>
-                      ({voiceDetail.data.voiceList.length}个)
-                    </span>
-                  )}
+                  {voiceDetail.data.voiceList &&
+                    voiceDetail.data.voiceList.length > 1 && (
+                      <span
+                        style={{
+                          fontSize: "0.85rem",
+                          color: "#999",
+                          marginLeft: "0.5rem",
+                        }}
+                      >
+                        ({voiceDetail.data.voiceList.length}个)
+                      </span>
+                    )}
                 </div>
-                
+
                 {/* 显示语音列表 */}
-                {voiceDetail.data.voiceList && Array.isArray(voiceDetail.data.voiceList) && voiceDetail.data.voiceList.length > 0 ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                {voiceDetail.data.voiceList &&
+                Array.isArray(voiceDetail.data.voiceList) &&
+                voiceDetail.data.voiceList.length > 0 ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.75rem",
+                    }}
+                  >
                     {voiceDetail.data.voiceList
                       .sort((a, b) => (a.sort || 0) - (b.sort || 0))
                       .map((voice, index) => (
-                        <div key={voice.id || index} style={{ 
-                          border: "1px solid #e0e0e0", 
-                          borderRadius: "8px", 
-                          padding: "0.75rem",
-                          backgroundColor: "#f9f9f9"
-                        }}>
+                        <div
+                          key={voice.id || index}
+                          style={{
+                            border: "1px solid #e0e0e0",
+                            borderRadius: "8px",
+                            padding: "0.75rem",
+                            backgroundColor: "#f9f9f9",
+                          }}
+                        >
                           {/* 显示图片 */}
                           {voice.imageUrl && (
-                            <div style={{ 
-                              marginBottom: "0.75rem",
-                              borderRadius: "6px",
-                              overflow: "hidden"
-                            }}>
+                            <div
+                              style={{
+                                marginBottom: "0.75rem",
+                                borderRadius: "6px",
+                                overflow: "hidden",
+                              }}
+                            >
                               <img
                                 src={voice.imageUrl}
                                 alt={voice.voiceName || `语音${index + 1}`}
-                                style={{ 
+                                style={{
                                   width: "100%",
                                   maxHeight: "200px",
                                   objectFit: "cover",
-                                  display: "block"
+                                  display: "block",
                                 }}
                                 onError={(e) => {
                                   // 图片加载失败时隐藏
@@ -1293,12 +1429,14 @@ function WeChatPayment() {
                             </div>
                           )}
                           {voice.voiceName && (
-                            <div style={{ 
-                              fontSize: "0.9rem", 
-                              color: "#333", 
-                              marginBottom: "0.5rem",
-                              fontWeight: 500
-                            }}>
+                            <div
+                              style={{
+                                fontSize: "0.9rem",
+                                color: "#333",
+                                marginBottom: "0.5rem",
+                                fontWeight: 500,
+                              }}
+                            >
                               {voice.voiceName}
                             </div>
                           )}
@@ -1368,66 +1506,66 @@ function WeChatPayment() {
           </div>
         )} */}
 
-         {showDebugTools && (
-           <div className="payment-info">
-             <h2>用户ID</h2>
-             <div className="product-details">
-               <p className="product-name">当前ID</p>
-               <p className="product-price" style={{ fontSize: "1.2rem" }}>
-                 {initialDeviceId || "未获取到ID"}
-               </p>
-             </div>
-             <div
-               style={{
-                 marginTop: "0.75rem",
-                 display: "flex",
-                 gap: "0.5rem",
-                 flexWrap: "wrap",
-               }}
-             >
-               <button
-                 type="button"
-                 className="pay-button secondary"
-                 style={{
-                   width: "auto",
-                   padding: "10px 14px",
-                   fontSize: "0.95rem",
-                 }}
-                 onClick={() => {
-                   // 清除所有缓存
-                   if (initialDeviceId) {
-                     localStorage.removeItem(`${initialDeviceId}_paid`);
-                   }
-                   localStorage.removeItem("loginResp");
-                   localStorage.removeItem("accessToken");
-                   localStorage.removeItem("refreshToken");
-                   localStorage.removeItem("expiresTime");
-                   localStorage.removeItem("tokenCreateTime");
-                   localStorage.removeItem("openid");
-                   localStorage.removeItem(LOCAL_DEVICE_KEY);
-                   
-                   // 重置状态
-                   setHasPaidFlag(false);
-                   setLoginResp(null);
-                   setVoiceDetail(null);
-                 }}
-               >
-                 清除所有缓存
-               </button>
-               {hasPaidFlag && (
-                 <span
-                   style={{
-                     alignSelf: "center",
-                     color: "#51cf66",
-                     fontSize: "0.95rem",
-                   }}
-                 >
-                   当前已标记为已支付
-                 </span>
-               )}
-             </div>
-           </div>
-         )}
+        {showDebugTools && (
+          <div className="payment-info">
+            <h2>用户ID</h2>
+            <div className="product-details">
+              <p className="product-name">当前ID</p>
+              <p className="product-price" style={{ fontSize: "1.2rem" }}>
+                {initialDeviceId || "未获取到ID"}
+              </p>
+            </div>
+            <div
+              style={{
+                marginTop: "0.75rem",
+                display: "flex",
+                gap: "0.5rem",
+                flexWrap: "wrap",
+              }}
+            >
+              <button
+                type="button"
+                className="pay-button secondary"
+                style={{
+                  width: "auto",
+                  padding: "10px 14px",
+                  fontSize: "0.95rem",
+                }}
+                onClick={() => {
+                  // 清除所有缓存
+                  if (initialDeviceId) {
+                    localStorage.removeItem(`${initialDeviceId}_paid`);
+                  }
+                  localStorage.removeItem("loginResp");
+                  localStorage.removeItem("accessToken");
+                  localStorage.removeItem("refreshToken");
+                  localStorage.removeItem("expiresTime");
+                  localStorage.removeItem("tokenCreateTime");
+                  localStorage.removeItem("openid");
+                  localStorage.removeItem(LOCAL_DEVICE_KEY);
+
+                  // 重置状态
+                  setHasPaidFlag(false);
+                  setLoginResp(null);
+                  setVoiceDetail(null);
+                }}
+              >
+                清除所有缓存
+              </button>
+              {hasPaidFlag && (
+                <span
+                  style={{
+                    alignSelf: "center",
+                    color: "#51cf66",
+                    fontSize: "0.95rem",
+                  }}
+                >
+                  当前已标记为已支付
+                </span>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* 
         <div className="payment-status">
@@ -1490,20 +1628,23 @@ function WeChatPayment() {
       </div>
 
       {/* 悬浮在底部的支付按钮 */}
-      {(getVoiceUrl() || (voiceDetail?.data?.voiceList && voiceDetail.data.voiceList.length > 0)) && !hasPaidFlag && (
-        <>
-          {/* 底部背景遮罩层 */}
-          <div className="floating-button-backdrop"></div>
-          <button
-            type="button"
-            className="pay-button secondary floating-play-button"
-            onClick={handlePayment}
-            disabled={loading || paymentStatus === "paying"}
-          >
-            {loading || paymentStatus === "paying" ? "支付中..." : "立即支付"}
-          </button>
-        </>
-      )}
+      {(getVoiceUrl() ||
+        (voiceDetail?.data?.voiceList &&
+          voiceDetail.data.voiceList.length > 0)) &&
+        !hasPaidFlag && (
+          <>
+            {/* 底部背景遮罩层 */}
+            <div className="floating-button-backdrop"></div>
+            <button
+              type="button"
+              className="pay-button secondary floating-play-button"
+              onClick={handlePayment}
+              disabled={loading || paymentStatus === "paying"}
+            >
+              {loading || paymentStatus === "paying" ? "支付中..." : "立即支付"}
+            </button>
+          </>
+        )}
 
       <audio ref={audioRef} preload="auto" style={{ display: "none" }}>
         <source src="/audio/success.mp3" type="audio/mpeg" />
@@ -1574,12 +1715,16 @@ function WeChatPayment() {
                   内，是否播放解说？
                 </>
               ) : (
-                <>一天
-                  当前在 <span style={{ fontWeight: 600, color: "#333" }}>{matchedVoices.length} 个语音范围</span> 的重叠区域内，请选择要播放的语音：
+                <>
+                  一天 当前在{" "}
+                  <span style={{ fontWeight: 600, color: "#333" }}>
+                    {matchedVoices.length} 个语音范围
+                  </span>{" "}
+                  的重叠区域内，请选择要播放的语音：
                 </>
               )}
             </p>
-            
+
             {/* 多个语音时显示列表 */}
             {matchedVoices.length > 1 && (
               <div
@@ -1622,19 +1767,21 @@ function WeChatPayment() {
                   >
                     {/* 显示图片 */}
                     {voice.imageUrl && (
-                      <div style={{ 
-                        borderRadius: "6px",
-                        overflow: "hidden",
-                        marginBottom: "4px"
-                      }}>
+                      <div
+                        style={{
+                          borderRadius: "6px",
+                          overflow: "hidden",
+                          marginBottom: "4px",
+                        }}
+                      >
                         <img
                           src={voice.imageUrl}
                           alt={voice.voiceName || `语音${index + 1}`}
-                          style={{ 
+                          style={{
                             width: "100%",
                             maxHeight: "120px",
                             objectFit: "cover",
-                            display: "block"
+                            display: "block",
                           }}
                           onError={(e) => {
                             // 图片加载失败时隐藏
