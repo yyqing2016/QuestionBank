@@ -36,6 +36,9 @@ function WeChatPayment() {
   const audioRef = useRef(null);
   const playingAudioRefs = useRef([]); // 跟踪所有正在播放的 audio 元素
 
+  // 特殊规则：id 为 84 的设备语音免费，无需支付
+  const isFreeDevice = initialDeviceId === "84";
+
   // 微信授权回调后自动登录
   const handleWeChatLogin = async (code, state) => {
     setAuthLoading(true);
@@ -462,7 +465,7 @@ function WeChatPayment() {
     }
   };
 
-  // 播放按钮点击，控制权限：已支付直接播，否则触发支付流程
+  // 播放按钮点击，控制权限：已支付或当前设备免费直接播，否则触发支付流程
   const handlePlayButtonClick = async () => {
     const voiceUrl = getVoiceUrl();
     // 优先使用 initialDeviceId（来自 URL），避免缓存冲突
@@ -470,9 +473,10 @@ function WeChatPayment() {
 
     // 支付状态仅从缓存读取，与 voice-detail 无关
     const isPaid = hasPaidFlag;
+    const canPlayWithoutPay = isPaid || isFreeDevice;
 
-    // 如果已支付，直接播放
-    if (isPaid) {
+    // 如果已支付或当前设备配置为免费，直接播放
+    if (canPlayWithoutPay) {
       if (voiceUrl) {
         handlePlayAudio(voiceUrl);
         return;
@@ -849,9 +853,9 @@ function WeChatPayment() {
       return;
     }
 
-    // 只有支付完成后才启动位置监听（支付状态仅从缓存读取）
-    if (!hasPaidFlag) {
-      return; // 未支付，不启动位置监听
+    // 只有支付完成或当前设备免费时才启动位置监听（支付状态仅从缓存读取）
+    if (!hasPaidFlag && !isFreeDevice) {
+      return; // 未支付且非免费，不启动位置监听
     }
 
     // 当语音详情更新时，重置当前提示的语音
@@ -1445,8 +1449,8 @@ function WeChatPayment() {
                             src={voice.voiceUrl}
                             style={{ width: "100%" }}
                             onPlay={(e) => {
-                              // 未支付则阻止直接播放
-                              if (!hasPaidFlag) {
+                              // 未支付且当前设备不是免费，则阻止直接播放
+                              if (!hasPaidFlag && !isFreeDevice) {
                                 e.preventDefault();
                                 e.target.pause();
                                 handlePlayButtonClick();
@@ -1467,8 +1471,8 @@ function WeChatPayment() {
                       src={getVoiceUrl()}
                       style={{ width: "100%" }}
                       onPlay={(e) => {
-                        // 未支付则阻止直接播放
-                        if (!hasPaidFlag) {
+                        // 未支付且当前设备不是免费，则阻止直接播放
+                        if (!hasPaidFlag && !isFreeDevice) {
                           e.preventDefault();
                           e.target.pause();
                           handlePlayButtonClick();
@@ -1627,11 +1631,12 @@ function WeChatPayment() {
         )} */}
       </div>
 
-      {/* 悬浮在底部的支付按钮 */}
+      {/* 悬浮在底部的支付按钮（已支付或当前设备免费时不展示） */}
       {(getVoiceUrl() ||
         (voiceDetail?.data?.voiceList &&
           voiceDetail.data.voiceList.length > 0)) &&
-        !hasPaidFlag && (
+        !hasPaidFlag &&
+        !isFreeDevice && (
           <>
             {/* 底部背景遮罩层 */}
             <div className="floating-button-backdrop"></div>
