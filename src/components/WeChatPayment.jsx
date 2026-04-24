@@ -615,30 +615,6 @@ function WeChatPayment() {
           return;
         }
 
-        // 每次进入页面都强制刷新代码（除非刚刚刷新过），确保获取最新代码
-        // 使用完整的 URL（不含 refresh/del 参数）作为标记，避免换 id 后仍是旧代码
-        try {
-          const currentUrlWithoutParams =
-            url.toString().split("?")[0] + (id ? `?id=${id}` : "");
-          const justRefreshedUrl = sessionStorage.getItem(
-            "_payment_just_refreshed_url",
-          );
-          if (justRefreshedUrl === currentUrlWithoutParams) {
-            // 当前 URL 刚刷新过，清除标记并继续
-            sessionStorage.removeItem("_payment_just_refreshed_url");
-          } else {
-            // 当前 URL 未刷新过，加 refresh=1 强制刷新
-            url.searchParams.set("refresh", "1");
-            window.location.href = url.toString();
-            return;
-          }
-        } catch (e) {
-          // 如果 sessionStorage 出错，也强制刷新以确保获取最新代码
-          url.searchParams.set("refresh", "1");
-          window.location.href = url.toString();
-          return;
-        }
-
         // 如果 URL 中有 del 参数，清除所有缓存并强制刷新
         if (del) {
           clearAllCache();
