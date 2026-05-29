@@ -25,6 +25,7 @@ function WeChatPayment() {
   const [hasPaidFlag, setHasPaidFlag] = useState(false); // 通过支付后设置的本地标记
   const [voiceDetail, setVoiceDetail] = useState(null);
   const [showDebugTools, setShowDebugTools] = useState(false); // 是否显示调试工具
+  /* 定位相关（暂时不用）
   const [currentPosition, setCurrentPosition] = useState(null); // 当前用户位置
   const [locationWatchId, setLocationWatchId] = useState(null); // watchPosition 的 watchId
   const [showLocationPrompt, setShowLocationPrompt] = useState(false); // 是否显示位置提示框
@@ -33,6 +34,7 @@ function WeChatPayment() {
   const isPromptShowingRef = useRef(false); // 是否正在显示提示框（使用ref避免闭包问题）
   const locationWatchIdRef = useRef(null); // watchPosition 的 watchId（使用ref避免闭包问题）
   const locationTimeoutRef = useRef(null); // setTimeout 的 timeoutId（用于清理）
+  */
   const audioRef = useRef(null);
   const playingAudioRefs = useRef([]); // 跟踪所有正在播放的 audio 元素
 
@@ -236,6 +238,7 @@ function WeChatPayment() {
     }
   };
 
+  /* 定位相关（暂时不用）
   // 计算两点之间的距离（米）- 使用 Haversine 公式
   const calculateDistance = (lat1, lon1, lat2, lon2) => {
     const R = 6371000; // 地球半径（米）
@@ -315,6 +318,7 @@ function WeChatPayment() {
     if (all.length === 0) return null;
     return { voice: all[0].voice, key: all[0].key };
   };
+  */
 
   // 获取第一个可用的语音URL（支持voiceList数组或单个voiceUrl）
   const getVoiceUrl = () => {
@@ -802,6 +806,7 @@ function WeChatPayment() {
     }
   }, [initialDeviceId]);
 
+  /* 定位相关（暂时不用）
   // 监听位置变化，检查是否在语音范围内
   useEffect(() => {
     // 检查是否在 HTTPS 环境下（localhost 也允许）
@@ -919,7 +924,9 @@ function WeChatPayment() {
       }
     };
   }, [voiceDetail, hasPaidFlag]);
+  */
 
+  /* 定位相关（暂时不用）
   // 处理位置提示框确认（选择某个语音播放）
   const handleLocationPromptConfirm = (selectedVoice) => {
     if (selectedVoice && selectedVoice.voiceUrl) {
@@ -940,6 +947,7 @@ function WeChatPayment() {
     // 清除当前提示的语音标记，允许再次提示（如果用户离开后又回来，或更换到其他区间）
     currentPromptingVoiceKeysRef.current.clear();
   };
+  */
 
   const handlePayment = async (retryAfterRefresh = false) => {
     // 如果第一个参数是事件对象（React onClick 传递的），则忽略它，使用默认值 false
@@ -1196,12 +1204,16 @@ function WeChatPayment() {
                 if (detailData?.code === 0 && detailData?.data) {
                   setVoiceDetail(detailData);
                   // 支付状态仅从缓存读取，支付成功时已在 onSuccess 中设置 hasPaidFlag 和 localStorage
-                  const voiceList = detailData.data.voiceList || [];
                   const voiceUrl =
                     detailData.data.voiceList?.[0]?.voiceUrl ||
                     detailData.data.voiceUrl;
 
-                  // 支付完成：检查是否在语音播放范围内
+                  // 定位功能暂时关闭，支付成功后直接播放
+                  if (voiceUrl) handlePlayAudio(voiceUrl);
+                  else handlePlayAudio();
+
+                  /* 定位相关（暂时不用）
+                  const voiceList = detailData.data.voiceList || [];
                   const runLocationCheck = () => {
                     const ok =
                       window.isSecureContext ||
@@ -1213,7 +1225,6 @@ function WeChatPayment() {
                       else handlePlayAudio();
                       return;
                     }
-                    // 先设置标记，防止 watchPosition 同时触发导致重复弹窗
                     isPromptShowingRef.current = true;
                     navigator.geolocation.getCurrentPosition(
                       (pos) => {
@@ -1234,13 +1245,11 @@ function WeChatPayment() {
                           setShowLocationPrompt(true);
                           return;
                         }
-                        // 不在范围内，重置标记并播放第一个语音
                         isPromptShowingRef.current = false;
                         if (voiceUrl) handlePlayAudio(voiceUrl);
                         else handlePlayAudio();
                       },
                       () => {
-                        // 定位失败，重置标记并播放第一个语音
                         isPromptShowingRef.current = false;
                         if (voiceUrl) handlePlayAudio(voiceUrl);
                         else handlePlayAudio();
@@ -1267,6 +1276,7 @@ function WeChatPayment() {
                   } else {
                     runLocationCheck();
                   }
+                  */
                 } else {
                   handlePlayAudio();
                 }
@@ -1632,223 +1642,7 @@ function WeChatPayment() {
         <source src="/audio/success.ogg" type="audio/ogg" />
       </audio>
 
-      {/* 位置提示框 */}
-      {showLocationPrompt && matchedVoices.length > 0 && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 10000,
-            padding: "20px",
-          }}
-          onClick={handleLocationPromptCancel}
-        >
-          <div
-            style={{
-              backgroundColor: "#fff",
-              borderRadius: "12px",
-              padding: "24px",
-              maxWidth: "500px",
-              width: "100%",
-              maxHeight: "80vh",
-              overflowY: "auto",
-              boxShadow: "0 4px 20px rgba(0, 0, 0, 0.15)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3
-              style={{
-                margin: "0 0 16px 0",
-                fontSize: "1.2rem",
-                color: "#333",
-                fontWeight: 600,
-              }}
-            >
-              位置提醒
-            </h3>
-            <p
-              style={{
-                margin: "0 0 20px 0",
-                fontSize: "1rem",
-                color: "#666",
-                lineHeight: "1.6",
-              }}
-            >
-              {matchedVoices.length === 1 ? (
-                <>
-                  当前在
-                  {matchedVoices[0].voiceName ? (
-                    <span style={{ fontWeight: 600, color: "#333" }}>
-                      "{matchedVoices[0].voiceName}"
-                    </span>
-                  ) : (
-                    <span style={{ fontWeight: 600, color: "#333" }}>
-                      语音范围
-                    </span>
-                  )}
-                  内，是否播放解说？
-                </>
-              ) : (
-                <>
-                  一天 当前在{" "}
-                  <span style={{ fontWeight: 600, color: "#333" }}>
-                    {matchedVoices.length} 个语音范围
-                  </span>{" "}
-                  的重叠区域内，请选择要播放的语音：
-                </>
-              )}
-            </p>
-
-            {/* 多个语音时显示列表 */}
-            {matchedVoices.length > 1 && (
-              <div
-                style={{
-                  marginBottom: "24px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "12px",
-                  maxHeight: "300px",
-                  overflowY: "auto",
-                }}
-              >
-                {matchedVoices.map((voice, index) => (
-                  <button
-                    key={voice.id || voice.voiceUrl || index}
-                    type="button"
-                    onClick={() => handleLocationPromptConfirm(voice)}
-                    style={{
-                      padding: "16px",
-                      fontSize: "0.95rem",
-                      border: "1px solid #e0e0e0",
-                      borderRadius: "8px",
-                      backgroundColor: "#fff",
-                      color: "#333",
-                      cursor: "pointer",
-                      textAlign: "left",
-                      transition: "all 0.2s",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "8px",
-                    }}
-                    onMouseOver={(e) => {
-                      e.target.style.backgroundColor = "#f5f5f5";
-                      e.target.style.borderColor = "#07c160";
-                    }}
-                    onMouseOut={(e) => {
-                      e.target.style.backgroundColor = "#fff";
-                      e.target.style.borderColor = "#e0e0e0";
-                    }}
-                  >
-                    {/* 显示图片 */}
-                    {voice.imageUrl && (
-                      <div
-                        style={{
-                          borderRadius: "6px",
-                          overflow: "hidden",
-                          marginBottom: "4px",
-                        }}
-                      >
-                        <img
-                          src={voice.imageUrl}
-                          alt={voice.voiceName || `语音${index + 1}`}
-                          style={{
-                            width: "100%",
-                            maxHeight: "120px",
-                            objectFit: "cover",
-                            display: "block",
-                          }}
-                          onError={(e) => {
-                            // 图片加载失败时隐藏
-                            e.target.style.display = "none";
-                          }}
-                        />
-                      </div>
-                    )}
-                    {voice.voiceName && (
-                      <span style={{ fontWeight: 600, color: "#333" }}>
-                        {voice.voiceName}
-                      </span>
-                    )}
-                    {!voice.voiceName && (
-                      <span style={{ fontWeight: 600, color: "#333" }}>
-                        语音 {index + 1}
-                      </span>
-                    )}
-                    {voice.voiceUrl && (
-                      <span style={{ fontSize: "0.85rem", color: "#999" }}>
-                        点击播放
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div
-              style={{
-                display: "flex",
-                gap: "12px",
-                justifyContent: "flex-end",
-              }}
-            >
-              <button
-                type="button"
-                onClick={handleLocationPromptCancel}
-                style={{
-                  padding: "10px 20px",
-                  fontSize: "0.95rem",
-                  border: "1px solid #e0e0e0",
-                  borderRadius: "6px",
-                  backgroundColor: "#fff",
-                  color: "#666",
-                  cursor: "pointer",
-                  transition: "all 0.2s",
-                }}
-                onMouseOver={(e) => {
-                  e.target.style.backgroundColor = "#f5f5f5";
-                }}
-                onMouseOut={(e) => {
-                  e.target.style.backgroundColor = "#fff";
-                }}
-              >
-                取消
-              </button>
-              {matchedVoices.length === 1 && (
-                <button
-                  type="button"
-                  onClick={() => handleLocationPromptConfirm(matchedVoices[0])}
-                  style={{
-                    padding: "10px 20px",
-                    fontSize: "0.95rem",
-                    border: "none",
-                    borderRadius: "6px",
-                    backgroundColor: "#07c160",
-                    color: "#fff",
-                    cursor: "pointer",
-                    fontWeight: 500,
-                    transition: "all 0.2s",
-                  }}
-                  onMouseOver={(e) => {
-                    e.target.style.backgroundColor = "#06ad56";
-                  }}
-                  onMouseOut={(e) => {
-                    e.target.style.backgroundColor = "#07c160";
-                  }}
-                >
-                  播放
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 定位位置提示框（暂时不用） */}
     </div>
   );
 }
