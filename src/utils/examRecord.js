@@ -1,5 +1,62 @@
-import { EXAM_RECORD_ANSWER_URL, EXAM_RECORD_SUBMIT_URL } from '../config/api'
+import {
+  EXAM_RECORD_ANSWER_URL,
+  EXAM_RECORD_PAGE_URL,
+  EXAM_RECORD_SUBMIT_URL,
+} from '../config/api'
 import { apiRequest } from './request'
+
+/**
+ * 获得我的作答记录分页
+ * GET /app-api/exam/record/page
+ */
+export async function fetchExamRecordPage({ pageNo = 1, pageSize = 10, recordType, status } = {}) {
+  const params = new URLSearchParams({
+    pageNo: String(pageNo),
+    pageSize: String(pageSize),
+  })
+  if (recordType !== '' && recordType !== undefined) {
+    params.set('recordType', String(recordType))
+  }
+  if (status !== '' && status !== undefined) {
+    params.set('status', String(status))
+  }
+
+  const query = params.toString()
+  console.log('========== 作答记录分页接口请求 ==========')
+  console.log('URL:', `${EXAM_RECORD_PAGE_URL}?${query}`)
+  console.log('Method: GET')
+  console.log('==========================================')
+
+  const result = await apiRequest(`exam/record/page?${query}`)
+  console.log('作答记录分页响应:', JSON.stringify(result, null, 2))
+  return result
+}
+
+function isNewerRecord(next, current) {
+  if (!current) return true
+  const nextTime = new Date(next.startTime || 0).getTime()
+  const currentTime = new Date(current.startTime || 0).getTime()
+  if (nextTime !== currentTime) return nextTime > currentTime
+  return (next.id ?? 0) > (current.id ?? 0)
+}
+
+/**
+ * 按 paperId 聚合最新作答记录（用于试卷列表关联展示）
+ */
+export function buildLatestRecordByPaperId(records, paperIds) {
+  const idSet = paperIds ? new Set(paperIds) : null
+  const map = {}
+
+  for (const record of records || []) {
+    const paperId = record.paperId
+    if (!paperId || (idSet && !idSet.has(paperId))) continue
+    if (isNewerRecord(record, map[paperId])) {
+      map[paperId] = record
+    }
+  }
+
+  return map
+}
 
 /**
  * 保存单题答案

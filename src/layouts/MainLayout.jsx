@@ -3,13 +3,17 @@ import '../styles/MainLayout.css'
 
 const TABS = [
   { to: '/main', label: '首页', icon: '🏠', end: true },
-  { to: '/main/papers', label: '试卷', icon: '📝' },
+  { to: '/main/records', label: '答题记录', icon: '📋' },
+  { to: '/main/wrong', label: '错题集', icon: '📕' },
   { to: '/main/mine', label: '我的', icon: '👤' },
 ]
 
 function MainLayout() {
   const location = useLocation()
-  const hideTabBar = location.pathname.startsWith('/main/pay')
+  const hideTabBar = (
+    location.pathname.startsWith('/main/pay')
+    || location.pathname.startsWith('/main/papers')
+  )
 
   return (
     <div className="main-layout">

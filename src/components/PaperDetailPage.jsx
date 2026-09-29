@@ -23,6 +23,12 @@ const PAY_CHANNEL_MAP = {
   3: '应用内确认',
 }
 
+const ORDER_STATUS_CLASS = {
+  0: 'pending',
+  1: 'paid',
+  2: 'closed',
+}
+
 function formatTime(value) {
   if (!value) return '-'
   return new Date(value).toLocaleString('zh-CN')
@@ -190,14 +196,48 @@ function PaperDetailPage() {
 
   const unpaid = isOrderUnpaid(detail)
 
+  const renderDetailHero = () => {
+    const statusClass = ORDER_STATUS_CLASS[detail?.status] || 'default'
+    const statusLabel = ORDER_STATUS_MAP[detail?.status] ?? '订单详情'
+
+    return (
+      <header className={`detail-hero${detail ? ` status-${statusClass}` : ''}`}>
+        <button type="button" className="detail-back-btn" onClick={() => navigate('/main/papers')}>
+          ←
+        </button>
+        <div className="detail-hero-main">
+          <h1>{detail?.paperName || detail?.goodsName || '订单详情'}</h1>
+          {detail ? (
+            <div className="detail-hero-meta">
+              <span className={`detail-status-tag ${statusClass}`}>{statusLabel}</span>
+              {detail.orderNo && (
+                <span className="detail-order-no">订单号 {detail.orderNo}</span>
+              )}
+            </div>
+          ) : (
+            <p className="detail-hero-desc">加载订单信息中...</p>
+          )}
+        </div>
+        {detail && (
+          <div className="detail-hero-price">
+            <span className="detail-price-label">实付</span>
+            <span className="detail-price-value">¥{detail.payAmount ?? 0}</span>
+          </div>
+        )}
+      </header>
+    )
+  }
+
   if (!loggedIn) {
     return (
       <div className="paper-detail-page">
-        <header className="detail-header">
-          <button type="button" className="back-btn" onClick={() => navigate('/main')}>
-            ← 返回
+        <header className="detail-hero">
+          <button type="button" className="detail-back-btn" onClick={() => navigate('/main/papers')}>
+            ←
           </button>
-          <h1>订单详情</h1>
+          <div className="detail-hero-main">
+            <h1>订单详情</h1>
+          </div>
         </header>
         <div className="detail-status">
           <p>请先登录后继续</p>
@@ -209,12 +249,7 @@ function PaperDetailPage() {
 
   return (
     <div className="paper-detail-page">
-      <header className="detail-header">
-        <button type="button" className="back-btn" onClick={() => navigate('/main')}>
-          ← 返回
-        </button>
-        <h1>订单详情</h1>
-      </header>
+      {renderDetailHero()}
 
       {loading && (
         <div className="detail-status">
@@ -238,8 +273,6 @@ function PaperDetailPage() {
 
       {!loading && detail && (
         <div className="detail-card">
-          <h2 className="detail-title">{detail.paperName || detail.goodsName || '试卷订单'}</h2>
-
           <div className="detail-section">
             <div className="detail-row">
               <span className="label">订单号</span>
@@ -250,16 +283,8 @@ function PaperDetailPage() {
               <span className="value">{detail.paperId ?? detail.goodsId ?? '-'}</span>
             </div>
             <div className="detail-row">
-              <span className="label">订单状态</span>
-              <span className="value">{ORDER_STATUS_MAP[detail.status] ?? detail.status}</span>
-            </div>
-            <div className="detail-row">
               <span className="label">支付状态</span>
               <span className="value">{PAY_STATUS_MAP[detail.payStatus] ?? detail.payStatus}</span>
-            </div>
-            <div className="detail-row">
-              <span className="label">实付金额</span>
-              <span className="value price">¥{detail.payAmount ?? 0}</span>
             </div>
             {detail.payChannel && (
               <div className="detail-row">

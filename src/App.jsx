@@ -5,6 +5,8 @@ import PaperDetailPage from './components/PaperDetailPage'
 import IndexTab from './components/tabs/IndexTab'
 import MineTab from './components/tabs/MineTab'
 import OrderTab from './components/tabs/OrderTab'
+import RecordTab from './components/tabs/RecordTab'
+import WrongTab from './components/tabs/WrongTab'
 import MainLayout from './layouts/MainLayout'
 import { isWeChatBrowser } from './utils/wechat'
 import './styles/App.css'
@@ -56,6 +58,8 @@ function App() {
 
       <Route path="/main" element={<MainLayout />}>
         <Route index element={<IndexTab />} />
+        <Route path="records" element={<RecordTab />} />
+        <Route path="wrong" element={<WrongTab />} />
         <Route path="papers" element={<OrderTab />} />
         <Route path="mine" element={<MineTab />} />
         <Route

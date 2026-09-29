@@ -12,9 +12,12 @@ export const ORDER_DETAIL_URL = `${API_BASE}exam/order/get-detail`
 export const CREATE_ORDER_URL = `${API_BASE}exam/order/create`
 export const PAY_ORDER_SUBMIT_URL = `${API_BASE}pay/order/submit`
 export const START_EXAM_URL = `${API_BASE}exam/record/start-exam`
+export const EXAM_RECORD_PAGE_URL = `${API_BASE}exam/record/page`
 export const EXAM_RECORD_DETAIL_URL = `${API_BASE}exam/record/get-detail`
 export const EXAM_RECORD_ANSWER_URL = `${API_BASE}exam/record/answer`
 export const EXAM_RECORD_SUBMIT_URL = `${API_BASE}exam/record/submit`
+export const WRONG_PAGE_URL = `${API_BASE}exam/wrong/page`
+export const WRONG_ANSWER_URL = `${API_BASE}exam/wrong/answer`
 // 支付渠道编码：微信公众号 JSAPI
 export const PAY_CHANNEL_WX_PUB = 'wx_pub'
 // 商品类型：1 课程，2 试卷

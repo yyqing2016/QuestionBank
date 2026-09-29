@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { CLIENT_TYPE, CREATE_ORDER_URL, GOODS_TYPE_PAPER, PAPER_PAGE_URL } from '../../config/api'
 import { useAuth } from '../../contexts/AuthContext'
 import { getUserInfo, hasUserSession } from '../../utils/auth'
+import { buildLatestRecordByPaperId, fetchExamRecordPage } from '../../utils/examRecord'
 import { apiRequest } from '../../utils/request'
 import '../../styles/IndexTab.css'
 
@@ -34,18 +35,39 @@ function isAuthRelatedError(message) {
 
 function IndexTab() {
   const navigate = useNavigate()
-  const { requireLogin } = useAuth()
+  const { loggedIn, requireLogin } = useAuth()
   const userInfo = getUserInfo()
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [papers, setPapers] = useState([])
+  const [recordByPaperId, setRecordByPaperId] = useState({})
   const [total, setTotal] = useState(0)
   const [pageNo, setPageNo] = useState(1)
   const [name, setName] = useState('')
   const [paperType, setPaperType] = useState('')
   const [actionPaperId, setActionPaperId] = useState(null)
   const pageSize = 10
+
+  const loadRecordsForPapers = async (paperList) => {
+    if (!hasUserSession() || !paperList.length) {
+      setRecordByPaperId({})
+      return
+    }
+
+    try {
+      const result = await fetchExamRecordPage({
+        pageNo: 1,
+        pageSize: 200,
+        recordType: 2,
+      })
+      setRecordByPaperId(
+        buildLatestRecordByPaperId(result.data?.list || [], paperList.map((p) => p.id)),
+      )
+    } catch {
+      setRecordByPaperId({})
+    }
+  }
 
   const fetchPaperList = async (page = 1, filters = {}) => {
     setLoading(true)
@@ -67,13 +89,16 @@ function IndexTab() {
         skipLoginPrompt: true,
         skipAuth: !hasUserSession(),
       })
-      setPapers(result.data?.list || [])
+      const paperList = result.data?.list || []
+      setPapers(paperList)
       setTotal(result.data?.total || 0)
       setPageNo(page)
+      await loadRecordsForPapers(paperList)
     } catch (err) {
       if (!hasUserSession() && isAuthRelatedError(err.message)) {
         setPapers([])
         setTotal(0)
+        setRecordByPaperId({})
       } else if (!isAuthRelatedError(err.message)) {
         setError(err.message || '获取试卷列表失败')
       }
@@ -157,11 +182,50 @@ function IndexTab() {
     fetchPaperList(1)
   }, [])
 
+  useEffect(() => {
+    if (loggedIn && papers.length > 0) {
+      loadRecordsForPapers(papers)
+    } else if (!loggedIn) {
+      setRecordByPaperId({})
+    }
+  }, [loggedIn])
+
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
+
+  const handleViewRecord = (e) => {
+    e.stopPropagation()
+    if (!requireLogin()) return
+    navigate('/main/records')
+  }
 
   const renderActionButton = (paper) => {
     const actionType = getPaperActionType(paper)
     const isLoading = actionPaperId === paper.id
+    const hasRecord = Boolean(recordByPaperId[paper.id])
+    const canExam = actionType === 'free_exam' || actionType === 'exam'
+
+    if (canExam && hasRecord) {
+      return (
+        <div className="paper-action-group">
+          <button
+            type="button"
+            className="paper-action-btn secondary"
+            disabled={isLoading}
+            onClick={handleViewRecord}
+          >
+            查看记录
+          </button>
+          <button
+            type="button"
+            className="paper-action-btn primary"
+            disabled={isLoading}
+            onClick={(e) => handleStartExam(paper, e)}
+          >
+            {isLoading ? '处理中...' : '重新答题'}
+          </button>
+        </div>
+      )
+    }
 
     if (actionType === 'free_exam') {
       return (
@@ -266,7 +330,9 @@ function IndexTab() {
                   ) : (
                     <span className="tag paid">¥{paper.price ?? 0}</span>
                   )}
-                  {paper.purchased && <span className="tag ok">已购买</span>}
+                  {paper.purchased && paper.chargeType !== 0 && (
+                    <span className="tag ok">已购买</span>
+                  )}
                 </div>
                 {renderActionButton(paper)}
               </div>

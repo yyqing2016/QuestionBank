@@ -129,8 +129,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 0.25rem;
+}
+
+.paper-action-group {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.4rem;
 }
 
 .paper-action-btn {
@@ -151,6 +158,12 @@
 .paper-action-btn.primary {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #fff;
+}
+
+.paper-action-btn.secondary {
+  background: #fff;
+  color: #667eea;
+  border: 1px solid #667eea;
 }
 
 .paper-action-btn.buy {

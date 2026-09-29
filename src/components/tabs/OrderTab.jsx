@@ -11,9 +11,10 @@ const ORDER_STATUS_MAP = {
   2: '已关闭',
 }
 
-const PAY_STATUS_MAP = {
-  0: '未支付',
-  1: '已支付',
+const ORDER_STATUS_CLASS = {
+  0: 'pending',
+  1: 'paid',
+  2: 'closed',
 }
 
 function buildOrderQuery({ pageNo, pageSize, status }) {
@@ -85,11 +86,28 @@ function OrderTab() {
 
   return (
     <div className="order-tab">
-      <header className="tab-page-header">
-        <h1>试卷订单</h1>
+      <header className="order-tab-hero">
+        <button type="button" className="order-back-btn" onClick={() => navigate('/main/mine')}>
+          ←
+        </button>
+        <div className="order-tab-hero-main">
+          <span className="order-tab-hero-icon" aria-hidden="true">🧾</span>
+          <div className="order-tab-hero-text">
+            <h1>试卷订单</h1>
+            <p className="order-tab-hero-desc">
+              {!loading && total > 0 ? `共 ${total} 笔订单` : '查看购买与支付记录'}
+            </p>
+          </div>
+        </div>
+        {!loading && total > 0 && (
+          <div className="order-tab-hero-badge">
+            <span className="order-tab-hero-badge-num">{total}</span>
+            <span className="order-tab-hero-badge-label">笔</span>
+          </div>
+        )}
       </header>
 
-      <div className="order-status-tabs">
+      <div className="order-filter-tabs">
         {[
           { value: '', label: '全部' },
           { value: '0', label: '待支付' },
@@ -136,28 +154,37 @@ function OrderTab() {
 
       {loggedIn && !loading && orders.length > 0 && (
         <ul className="order-list">
-          {orders.map((order) => (
-            <li
-              key={order.id}
-              className="order-card clickable"
-              onClick={() => {
-                if (!requireLogin()) return
-                navigate(`/main/pay?payOrderId=${order.payOrderId}`, { state: { order } })
-              }}
-            >
-              <div className="order-title">{order.paperName || order.goodsName || '试卷订单'}</div>
-              <div className="order-meta">
-                <span>订单号 {order.orderNo}</span>
-              </div>
-              <div className="order-footer">
-                <span className="order-price">¥{order.payAmount ?? 0}</span>
-                <div className="order-tags">
-                  <span className="tag">{ORDER_STATUS_MAP[order.status] ?? order.status}</span>
-                  <span className="tag muted">{PAY_STATUS_MAP[order.payStatus] ?? ''}</span>
+          {orders.map((order) => {
+            const statusClass = ORDER_STATUS_CLASS[order.status] || 'default'
+            const statusLabel = ORDER_STATUS_MAP[order.status] ?? order.status
+
+            return (
+              <li
+                key={order.id}
+                className={`order-card clickable status-${statusClass}`}
+                onClick={() => {
+                  if (!requireLogin()) return
+                  navigate(`/main/pay?payOrderId=${order.payOrderId}`, { state: { order } })
+                }}
+              >
+                <div className="order-card-head">
+                  <div className="order-title">{order.paperName || order.goodsName || '试卷订单'}</div>
+                  <span className={`order-status-tag ${statusClass}`}>{statusLabel}</span>
                 </div>
-              </div>
-            </li>
-          ))}
+                <div className="order-meta">
+                  <span>订单号 {order.orderNo}</span>
+                </div>
+                <div className="order-footer">
+                  <span className="order-price">¥{order.payAmount ?? 0}</span>
+                  {order.status === 0 ? (
+                    <span className="order-action">去支付 ›</span>
+                  ) : (
+                    <span className="order-arrow">›</span>
+                  )}
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
 

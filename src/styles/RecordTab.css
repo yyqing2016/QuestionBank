@@ -1,0 +1,278 @@
+.record-tab {
+  text-align: left;
+}
+
+.record-tab-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding: 1.15rem 1.1rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #69b1ff 0%, #1677ff 50%, #0958d9 100%);
+  box-shadow: 0 6px 20px rgba(22, 119, 255, 0.22);
+  color: #fff;
+}
+
+.record-tab-hero-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.record-tab-hero-icon {
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  backdrop-filter: blur(4px);
+}
+
+.record-tab-hero-text {
+  min-width: 0;
+}
+
+.record-tab-hero-text h1 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 0.2rem;
+}
+
+.record-tab-hero-desc {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  opacity: 0.92;
+}
+
+.record-tab-hero-badge {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.25rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(4px);
+}
+
+.record-tab-hero-badge-num {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.record-tab-hero-badge-label {
+  font-size: 0.68rem;
+  opacity: 0.9;
+  margin-top: 0.1rem;
+}
+
+.guest-hint p {
+  margin-bottom: 1rem;
+}
+
+.guest-login-btn {
+  padding: 0.65rem 1.5rem;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.tab-status,
+.tab-empty,
+.tab-error {
+  background: #fff;
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+  color: #666;
+}
+
+.tab-error p {
+  color: #cf1322;
+  margin-bottom: 0.75rem;
+}
+
+.tab-error button {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background: #667eea;
+  color: #fff;
+  cursor: pointer;
+}
+
+.tab-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.tab-pagination button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.tab-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.record-filter-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.55rem;
+  overflow-x: auto;
+}
+
+.record-filter-tabs:last-of-type {
+  margin-bottom: 0.75rem;
+}
+
+.record-filter-tabs button {
+  flex-shrink: 0;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  border-radius: 999px;
+  background: #fff;
+  color: #666;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.record-filter-tabs button.active {
+  background: #1677ff;
+  color: #fff;
+}
+
+.record-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.record-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.record-card.clickable {
+  cursor: pointer;
+}
+
+.record-card-head {
+  margin-bottom: 0.5rem;
+}
+
+.record-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 0.35rem;
+}
+
+.record-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.record-tags .tag {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+
+.record-tags .tag.type {
+  background: #f0f5ff;
+  color: #2f54eb;
+}
+
+.record-tags .tag.status.ongoing {
+  background: #e6f7ff;
+  color: #096dd9;
+}
+
+.record-tags .tag.status.submitted,
+.record-tags .tag.status.pending {
+  background: #fff7e6;
+  color: #d48806;
+}
+
+.record-tags .tag.status.done {
+  background: #f6ffed;
+  color: #389e0d;
+}
+
+.record-tags .tag.status.timeout {
+  background: #fff1f0;
+  color: #cf1322;
+}
+
+.record-meta,
+.record-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  color: #999;
+}
+
+.record-meta {
+  margin-bottom: 0.35rem;
+}
+
+.record-score {
+  color: #d48806;
+  font-weight: 600;
+}
+
+.record-footer .passed {
+  color: #389e0d;
+  font-weight: 500;
+}
+
+.record-footer .failed {
+  color: #cf1322;
+  font-weight: 500;
+}
+
+.record-tab .spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e8e8e8;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  margin: 0 auto 0.5rem;
+  animation: record-spin 0.8s linear infinite;
+}
+
+@keyframes record-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

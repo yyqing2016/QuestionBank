@@ -73,34 +73,36 @@ function MineTab() {
     )
   }
 
+  const displayName = userInfo?.nickname || '题库用户'
+  const avatarText = loggedIn
+    ? (displayName.charAt(0) || '用')
+    : '👤'
+
   return (
     <div className="mine-tab">
-      <header className="tab-page-header">
-        <h1>我的</h1>
+      <header className="mine-tab-hero">
+        <div className="mine-tab-hero-main">
+          <div className="mine-tab-hero-avatar">{avatarText}</div>
+          <div className="mine-tab-hero-text">
+            <h1>{loggedIn ? displayName : '我的'}</h1>
+            <p className="mine-tab-hero-desc">
+              {loggedIn
+                ? (userInfo?.openid ? `OpenID: ${userInfo.openid}` : '个人中心')
+                : '登录后查看个人信息和订单'}
+            </p>
+          </div>
+        </div>
+        {!loggedIn && (
+          <button type="button" className="mine-tab-hero-btn" onClick={openLogin}>
+            登录
+          </button>
+        )}
       </header>
 
       {renderDebugPanel()}
 
-      {!loggedIn ? (
-        <div className="mine-guest">
-          <div className="avatar">👤</div>
-          <p>登录后查看个人信息和订单</p>
-          <button type="button" className="mine-login-btn" onClick={openLogin}>
-            立即登录
-          </button>
-        </div>
-      ) : (
+      {loggedIn && (
         <>
-          <div className="mine-profile">
-            <div className="avatar">👤</div>
-            <div className="profile-info">
-              <p className="nickname">{userInfo?.nickname || '题库用户'}</p>
-              {userInfo?.openid && (
-                <p className="openid">OpenID: {userInfo.openid}</p>
-              )}
-            </div>
-          </div>
-
           <div className="mine-menu">
             <button type="button" className="menu-item" onClick={() => navigate('/main/papers')}>
               <span>试卷订单</span>
