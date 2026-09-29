@@ -2,10 +2,17 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
+import { AuthProvider } from './contexts/AuthContext'
+import { initDebugTokenFromUrl } from './utils/debugToken'
 import './styles/index.css'
 
-// 集成 vconsole 用于移动端调试
-if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('vconsole') === '1') {
+initDebugTokenFromUrl()
+
+if (new URLSearchParams(window.location.search).get('vconsole') === '1') {
+  sessionStorage.setItem('vconsole', '1')
+}
+
+if (import.meta.env.DEV || sessionStorage.getItem('vconsole') === '1') {
   import('vconsole').then(({ default: VConsole }) => {
     new VConsole()
   })
@@ -14,8 +21,9 @@ if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('vcon
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-    <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,
 )
-

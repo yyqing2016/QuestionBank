@@ -1,0 +1,120 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../contexts/AuthContext'
+import { getAccessToken, getUserInfo, isUsingDebugToken } from '../../utils/auth'
+import {
+  applyManualToken,
+  clearDebugToken,
+  getTokenForDebugInput,
+  isDebugMode,
+} from '../../utils/debugToken'
+import '../../styles/MineTab.css'
+
+function MineTab() {
+  const navigate = useNavigate()
+  const { loggedIn, openLogin, logout, refreshAuthState } = useAuth()
+  const userInfo = getUserInfo()
+  const showDebugPanel = isDebugMode()
+
+  const [tokenInput, setTokenInput] = useState(getTokenForDebugInput())
+  const [debugMessage, setDebugMessage] = useState('')
+  const [debugError, setDebugError] = useState('')
+
+  const handleApplyToken = () => {
+    setDebugError('')
+    setDebugMessage('')
+    try {
+      applyManualToken(tokenInput)
+      refreshAuthState()
+      setDebugMessage('Token 已写入并生效')
+    } catch (err) {
+      setDebugError(err.message || '写入失败')
+    }
+  }
+
+  const handleClearDebugToken = () => {
+    clearDebugToken()
+    setTokenInput('')
+    setDebugMessage('Token 已清除')
+    setDebugError('')
+    refreshAuthState()
+  }
+
+  const renderDebugPanel = () => {
+    if (!showDebugPanel) return null
+
+    const currentToken = getAccessToken()
+
+    return (
+      <div className="debug-token-panel">
+        <p className="debug-token-title">调试模式 · 手动写入 Token</p>
+        <p className="debug-token-hint">支持直接粘贴 accessToken，可带或不带 Bearer 前缀</p>
+        <textarea
+          className="debug-token-input"
+          value={tokenInput}
+          onChange={(e) => setTokenInput(e.target.value)}
+          placeholder="粘贴 Token..."
+          rows={3}
+        />
+        <div className="debug-token-actions">
+          <button type="button" className="debug-token-btn primary" onClick={handleApplyToken}>
+            写入并应用
+          </button>
+          <button type="button" className="debug-token-btn danger" onClick={handleClearDebugToken}>
+            清除 Token
+          </button>
+        </div>
+        {isUsingDebugToken() && (
+          <p className="debug-token-status">当前 Token：{currentToken.slice(0, 12)}...</p>
+        )}
+        {debugMessage && <p className="debug-token-success">{debugMessage}</p>}
+        {debugError && <p className="debug-token-error">{debugError}</p>}
+      </div>
+    )
+  }
+
+  return (
+    <div className="mine-tab">
+      <header className="tab-page-header">
+        <h1>我的</h1>
+      </header>
+
+      {renderDebugPanel()}
+
+      {!loggedIn ? (
+        <div className="mine-guest">
+          <div className="avatar">👤</div>
+          <p>登录后查看个人信息和订单</p>
+          <button type="button" className="mine-login-btn" onClick={openLogin}>
+            立即登录
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="mine-profile">
+            <div className="avatar">👤</div>
+            <div className="profile-info">
+              <p className="nickname">{userInfo?.nickname || '题库用户'}</p>
+              {userInfo?.openid && (
+                <p className="openid">OpenID: {userInfo.openid}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="mine-menu">
+            <button type="button" className="menu-item" onClick={() => navigate('/main/papers')}>
+              <span>试卷订单</span>
+              <span className="arrow">›</span>
+            </button>
+          </div>
+
+          <button type="button" className="logout-btn" onClick={logout}>
+            退出登录
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+export default MineTab

@@ -1,4 +1,4 @@
-.app {
+.app.auth-shell {
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -9,7 +9,7 @@
 
 .container {
   width: 100%;
-  max-width: 500px;
+  max-width: 560px;
   text-align: center;
 }
 

@@ -3,32 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="微信支付应用" />
-    <title>语音导览</title>
-    <script>
-      // 在加载 React 代码前检查 refresh 参数，如果存在则立即强制刷新，避免执行旧代码
-      (function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const refresh = urlParams.get('refresh');
-        if (refresh) {
-          const url = new URL(window.location.href);
-          url.searchParams.delete('refresh');
-          const id = url.searchParams.get('id');
-          try {
-            // 记录当前 URL（不含 refresh/del 参数）为"刚刷新过"，避免无限循环
-            const urlWithoutParams = url.toString().split('?')[0] + (id ? '?id=' + id : '');
-            sessionStorage.setItem('_payment_just_refreshed_url', urlWithoutParams);
-          } catch (e) {}
-          // 先更新 URL（去掉 refresh 参数），然后强制刷新以获取最新代码
-          window.history.replaceState({}, '', url.toString());
-          window.location.reload();
-        }
-      })();
-    </script>
+    <meta name="description" content="题库微信公众号授权登录" />
+    <title>题库授权登录</title>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
-

@@ -1,86 +1,74 @@
-import { useState, useEffect } from 'react'
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import WeChatPayment from './components/WeChatPayment'
-import PayOnline from './components/PayOnline'
-import DeviceVoiceList from './components/DeviceVoiceList'
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import ExamRecordPage from './components/ExamRecordPage'
+import PaperDetailPage from './components/PaperDetailPage'
+import IndexTab from './components/tabs/IndexTab'
+import MineTab from './components/tabs/MineTab'
+import OrderTab from './components/tabs/OrderTab'
+import MainLayout from './layouts/MainLayout'
+import { isWeChatBrowser } from './utils/wechat'
 import './styles/App.css'
 
-const APP_VERSION = 'v1.2.9'
-
-function App() {
+function PaperDetailRedirect() {
   const location = useLocation()
-  let [isWeChat, setIsWeChat] = useState(false)
-  isWeChat = true
+  return <Navigate to={`/main/pay${location.search}`} replace />
+}
+
+const APP_VERSION = 'v2.5.0'
+
+function WeChatOnlyPage({ children }) {
+  const [isWeChat, setIsWeChat] = useState(false)
 
   useEffect(() => {
-    // 检测是否在微信环境中
-    const ua = navigator.userAgent.toLowerCase()
-    const isWeChatBrowser = /micromessenger/.test(ua)
-    setIsWeChat(isWeChatBrowser)
-
-    if (!isWeChatBrowser) {
+    const inWeChat = isWeChatBrowser()
+    setIsWeChat(inWeChat)
+    if (!inWeChat) {
       console.warn('请在微信中打开此页面')
     }
   }, [])
 
-  return (
-    <div className="app">
-      <div className="container">
-        <Routes>
-          {/* 默认路由，重定向到 /payment */}
-          <Route path="/" element={<Navigate to="/payment" replace />} />
-          
-          {/* 原微信支付页面 */}
-          <Route 
-            path="/payment" 
-            element={
-              <>
-        {isWeChat ? (
-          <WeChatPayment />
-        ) : (
+  if (!isWeChat) {
+    return (
+      <div className="app auth-shell">
+        <div className="container">
           <div className="warning">
             <p>⚠️ 请在微信中打开此页面</p>
             <p>或使用微信扫码访问</p>
           </div>
-        )}
-        <div className="version-pill">版本 {APP_VERSION}</div>
-              </>
-            } 
-          />
-          
-          {/* PayOnline 在线支付页面 */}
-          <Route 
-            path="/pay-online" 
-            element={
-              <>
-                {isWeChat ? (
-                  <PayOnline />
-                ) : (
-                  <div className="warning">
-                    <p>⚠️ 请在微信中打开此页面</p>
-                    <p>或使用微信扫码访问</p>
-                  </div>
-                )}
-                <div className="version-pill">版本 {APP_VERSION}</div>
-              </>
-            } 
-          />
-          
-          {/* DeviceVoiceList 设备语音列表页面 */}
-          <Route 
-            path="/device-voice-list" 
-            element={
-              <>
-                <DeviceVoiceList />
-                <div className="version-pill">版本 {APP_VERSION}</div>
-              </>
-            } 
-          />
-        </Routes>
+          <div className="version-pill">版本 {APP_VERSION}</div>
+        </div>
       </div>
-    </div>
+    )
+  }
+
+  return children
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/main" replace />} />
+      <Route path="/login" element={<Navigate to="/main" replace />} />
+      <Route path="/home" element={<Navigate to="/main" replace />} />
+
+      <Route path="/paper/detail" element={<PaperDetailRedirect />} />
+      <Route path="/exam/record" element={<ExamRecordPage />} />
+
+      <Route path="/main" element={<MainLayout />}>
+        <Route index element={<IndexTab />} />
+        <Route path="papers" element={<OrderTab />} />
+        <Route path="mine" element={<MineTab />} />
+        <Route
+          path="pay"
+          element={
+            <WeChatOnlyPage>
+              <PaperDetailPage />
+            </WeChatOnlyPage>
+          }
+        />
+      </Route>
+    </Routes>
   )
 }
 
 export default App
-

@@ -1,0 +1,209 @@
+.mine-tab {
+  text-align: left;
+}
+
+.mine-guest {
+  background: #fff;
+  border-radius: 14px;
+  padding: 2rem 1.25rem;
+  text-align: center;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.mine-guest .avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  margin: 0 auto 1rem;
+}
+
+.mine-guest p {
+  color: #666;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.mine-login-btn {
+  width: 100%;
+  padding: 0.85rem;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab-page-header {
+  margin-bottom: 0.75rem;
+}
+
+.tab-page-header h1 {
+  font-size: 1.25rem;
+  color: #1a1a2e;
+}
+
+.mine-profile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: #fff;
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 0.75rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.mine-profile .avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+
+.profile-info .nickname {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 0.25rem;
+}
+
+.profile-info .openid {
+  font-size: 0.7rem;
+  color: #999;
+  word-break: break-all;
+}
+
+.mine-menu {
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.menu-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.1rem;
+  border: none;
+  background: #fff;
+  font-size: 0.9rem;
+  color: #333;
+  cursor: pointer;
+  text-align: left;
+}
+
+.menu-item .arrow {
+  color: #ccc;
+  font-size: 1.1rem;
+}
+
+.debug-token-panel {
+  background: #fffbe6;
+  border: 1px solid #ffe58f;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.debug-token-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #ad6800;
+  margin-bottom: 0.35rem;
+}
+
+.debug-token-hint {
+  font-size: 0.75rem;
+  color: #d48806;
+  margin-bottom: 0.6rem;
+  line-height: 1.5;
+}
+
+.debug-token-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ffe58f;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.78rem;
+  font-family: monospace;
+  resize: vertical;
+  margin-bottom: 0.65rem;
+  background: #fff;
+}
+
+.debug-token-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.debug-token-btn {
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid #faad14;
+  border-radius: 8px;
+  background: #fff;
+  color: #d48806;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.debug-token-btn.primary {
+  background: #faad14;
+  border-color: #faad14;
+  color: #fff;
+  font-weight: 600;
+}
+
+.debug-token-btn.danger {
+  border-color: #ffa39e;
+  color: #cf1322;
+}
+
+.debug-token-status,
+.debug-token-success,
+.debug-token-error {
+  margin-top: 0.55rem;
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.debug-token-status {
+  color: #8c8c8c;
+}
+
+.debug-token-success {
+  color: #389e0d;
+}
+
+.debug-token-error {
+  color: #cf1322;
+}
+
+.mine-tab .logout-btn {
+  width: 100%;
+  padding: 0.85rem;
+  border: none;
+  border-radius: 12px;
+  background: #fff;
+  color: #cf1322;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}

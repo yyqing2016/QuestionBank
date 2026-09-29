@@ -158,15 +158,15 @@ npm run build
 
 cd dist && zip -r ../dist_clean.zip . -x ".*" -x "__MACOSX/*" && cd ..
 
-scp dist_clean.zip root@119.91.199.45://www/wwwroot/mp.colorfulcloud.news
+scp dist_clean.zip root@124.221.138.128://www/wwwroot/tkapp.colorfulcloud.news
 
-YangQing@2025
+H7EY3%r[Jb.ef]wG
 
-ssh root@119.91.199.45
+ssh root@124.221.138.128
 
-YangQing@2025
+H7EY3%r[Jb.ef]wG
 
-cd /www/wwwroot/mp.colorfulcloud.news
+cd /www/wwwroot/tkapp.colorfulcloud.news
 
 sudo rm -rf assets  favicon.ico index.html assets audio
 

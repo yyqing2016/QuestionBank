@@ -1,0 +1,173 @@
+.order-tab {
+  text-align: left;
+}
+
+.tab-page-header {
+  margin-bottom: 0.75rem;
+}
+
+.tab-page-header h1 {
+  font-size: 1.25rem;
+  color: #1a1a2e;
+}
+
+.order-status-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+}
+
+.order-status-tabs button {
+  flex-shrink: 0;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  border-radius: 999px;
+  background: #fff;
+  color: #666;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.order-status-tabs button.active {
+  background: #667eea;
+  color: #fff;
+}
+
+.guest-hint p {
+  margin-bottom: 1rem;
+}
+
+.guest-login-btn {
+  padding: 0.65rem 1.5rem;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.tab-status,
+.tab-empty,
+.tab-error {
+  background: #fff;
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+  color: #666;
+}
+
+.tab-error p {
+  color: #cf1322;
+  margin-bottom: 0.75rem;
+}
+
+.tab-error button {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background: #667eea;
+  color: #fff;
+  cursor: pointer;
+}
+
+.order-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.order-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.order-card.clickable {
+  cursor: pointer;
+}
+
+.order-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 0.35rem;
+}
+
+.order-meta {
+  font-size: 0.75rem;
+  color: #999;
+  margin-bottom: 0.5rem;
+}
+
+.order-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.order-price {
+  color: #d48806;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.order-tags {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.order-tags .tag {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: #e6f7ff;
+  color: #096dd9;
+}
+
+.order-tags .tag.muted {
+  background: #f5f5f5;
+  color: #999;
+}
+
+.tab-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.tab-pagination button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.tab-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.order-tab .spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e8e8e8;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  margin: 0 auto 0.5rem;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

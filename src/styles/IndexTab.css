@@ -1,0 +1,246 @@
+.index-tab {
+  text-align: left;
+}
+
+.guest-hint {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.guest-hint p {
+  color: #666;
+  margin-bottom: 1rem;
+}
+
+.guest-login-btn {
+  padding: 0.65rem 1.5rem;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.index-banner {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  padding: 1.5rem 1.25rem;
+  color: #fff;
+  margin-bottom: 1rem;
+}
+
+.index-banner h1 {
+  font-size: 1.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.index-banner p {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.paper-filters {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.filter-input {
+  flex: 1;
+  padding: 0.55rem 0.75rem;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.filter-search-btn {
+  padding: 0.55rem 0.9rem;
+  border: none;
+  border-radius: 10px;
+  background: #667eea;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paper-type-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.paper-type-tabs button {
+  flex: 1;
+  padding: 0.45rem 0.5rem;
+  border-radius: 8px;
+  border: none;
+  background: #fff;
+  color: #666;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.paper-type-tabs button.active {
+  background: #667eea;
+  color: #fff;
+  font-weight: 600;
+}
+
+.tab-status,
+.tab-empty,
+.tab-error {
+  background: #fff;
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+  color: #666;
+}
+
+.tab-error p {
+  color: #cf1322;
+  margin-bottom: 0.75rem;
+}
+
+.tab-error button {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background: #667eea;
+  color: #fff;
+  cursor: pointer;
+}
+
+.paper-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.paper-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.paper-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.paper-action-btn {
+  flex-shrink: 0;
+  padding: 0.45rem 0.85rem;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paper-action-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.paper-action-btn.primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+}
+
+.paper-action-btn.buy {
+  background: #fff7e6;
+  color: #d48806;
+  border: 1px solid #ffd591;
+}
+
+.paper-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 0.35rem;
+}
+
+.paper-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: #888;
+  margin-bottom: 0.45rem;
+}
+
+.paper-tags {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.paper-tags .tag {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+
+.paper-tags .tag.free {
+  background: #f6ffed;
+  color: #389e0d;
+}
+
+.paper-tags .tag.paid {
+  background: #fff7e6;
+  color: #d48806;
+}
+
+.paper-tags .tag.ok {
+  background: #e6f7ff;
+  color: #096dd9;
+}
+
+.paper-tags .tag.muted {
+  background: #f5f5f5;
+  color: #999;
+}
+
+.tab-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.tab-pagination button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.tab-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.index-tab .spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e8e8e8;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  margin: 0 auto 0.5rem;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
