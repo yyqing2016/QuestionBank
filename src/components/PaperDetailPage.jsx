@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CLIENT_TYPE, CREATE_ORDER_URL, GOODS_TYPE_PAPER } from '../config/api'
+import { CLIENT_TYPE, GOODS_TYPE_CATEGORY, GOODS_TYPE_PAPER } from '../config/api'
 import { useAuth } from '../contexts/AuthContext'
 import { ensureWeChatPayReady, payExamOrder } from '../utils/examPay'
+import { createExamOrder } from '../utils/examOrder'
 import { apiRequest } from '../utils/request'
 import '../styles/PaperDetailPage.css'
 
@@ -56,13 +57,18 @@ function PaperDetailPage() {
   const [searchParams] = useSearchParams()
   const payOrderIdParam = searchParams.get('payOrderId')
   const paperId = searchParams.get('paperId')
+  const categoryIdParam = searchParams.get('categoryId')
   const autoPay = searchParams.get('autoPay') === '1'
 
   const [loading, setLoading] = useState(true)
   const [paying, setPaying] = useState(false)
   const [error, setError] = useState('')
   const [payMessage, setPayMessage] = useState('')
-  const [detail, setDetail] = useState(location.state?.order || null)
+  const [detail, setDetail] = useState(() => {
+    const fromState = location.state?.order
+    if (fromState) return fromState
+    return null
+  })
   const autoPayTriedRef = useRef(false)
 
   const handlePayOrder = async (targetPayOrderId) => {
@@ -143,23 +149,23 @@ function PaperDetailPage() {
         return
       }
 
-      if (!paperId) {
-        throw new Error('缺少支付单或试卷参数')
+      const categoryId =
+        categoryIdParam ?? (location.state?.goodsType === 'category' ? location.state?.categoryId : null)
+
+      if (!paperId && !categoryId) {
+        throw new Error('缺少支付单或商品参数')
       }
 
-      const payload = {
-        goodsType: GOODS_TYPE_PAPER,
-        goodsId: Number(paperId),
+      const useCategory = Boolean(categoryId)
+      const durationMonths = useCategory
+        ? Number(searchParams.get('durationMonths') || location.state?.durationMonths || 1)
+        : undefined
+
+      const createResult = await createExamOrder({
+        goodsType: useCategory ? GOODS_TYPE_CATEGORY : GOODS_TYPE_PAPER,
+        goodsId: Number(useCategory ? categoryId : paperId),
         clientType: CLIENT_TYPE,
-      }
-
-      console.log('========== 创建订单接口请求 ==========')
-      console.log('URL:', CREATE_ORDER_URL)
-      console.log('Body:', JSON.stringify(payload, null, 2))
-
-      const createResult = await apiRequest('exam/order/create', {
-        method: 'POST',
-        body: payload,
+        durationMonths,
       })
 
       const order = createResult.data
@@ -168,9 +174,12 @@ function PaperDetailPage() {
       }
 
       setDetail(order)
-      navigate(`/main/pay?payOrderId=${order.payOrderId}&autoPay=1`, {
+      const payQuery = useCategory
+        ? `payOrderId=${order.payOrderId}&autoPay=1&categoryId=${encodeURIComponent(String(categoryId))}`
+        : `payOrderId=${order.payOrderId}&autoPay=1`
+      navigate(`/main/pay?${payQuery}`, {
         replace: true,
-        state: { order },
+        state: { order, goodsType: useCategory ? 'category' : 'paper' },
       })
       await tryAutoPay(order.payOrderId, order)
     } catch (err) {
@@ -192,7 +201,7 @@ function PaperDetailPage() {
       return
     }
     ensureOrderAndLoad()
-  }, [payOrderIdParam, paperId, loggedIn, openLogin])
+  }, [payOrderIdParam, paperId, categoryIdParam, loggedIn, openLogin])
 
   const unpaid = isOrderUnpaid(detail)
 
@@ -206,7 +215,12 @@ function PaperDetailPage() {
           ←
         </button>
         <div className="detail-hero-main">
-          <h1>{detail?.paperName || detail?.goodsName || '订单详情'}</h1>
+          <h1>
+            {detail?.paperName
+              || detail?.goodsName
+              || detail?.categoryName
+              || '订单详情'}
+          </h1>
           {detail ? (
             <div className="detail-hero-meta">
               <span className={`detail-status-tag ${statusClass}`}>{statusLabel}</span>
@@ -279,8 +293,10 @@ function PaperDetailPage() {
               <span className="value">{detail.orderNo || '-'}</span>
             </div>
             <div className="detail-row">
-              <span className="label">试卷编号</span>
-              <span className="value">{detail.paperId ?? detail.goodsId ?? '-'}</span>
+              <span className="label">{detail.paperId != null ? '试卷编号' : '商品编号'}</span>
+              <span className="value">
+                {detail.paperId ?? detail.categoryId ?? detail.goodsId ?? '-'}
+              </span>
             </div>
             <div className="detail-row">
               <span className="label">支付状态</span>

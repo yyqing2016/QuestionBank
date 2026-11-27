@@ -40,6 +40,347 @@
   opacity: 0.9;
 }
 
+.category-section {
+  margin-bottom: 1rem;
+}
+
+.category-section-label {
+  font-size: 0.9rem;
+  color: #1a1a2e;
+  margin-bottom: 0.65rem;
+  font-weight: 700;
+}
+
+.category-loading {
+  font-size: 0.82rem;
+  color: #999;
+  padding: 1rem 0;
+  text-align: center;
+}
+
+.category-subpanel {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.category-subpanel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.5rem;
+}
+
+.category-back-btn {
+  flex-shrink: 0;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #e8ecf4;
+  border-radius: 999px;
+  background: #f8f9fc;
+  color: #667eea;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.category-subpanel-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.72rem;
+}
+
+.category-crumb {
+  border: none;
+  background: none;
+  padding: 0.15rem 0.25rem;
+  color: #667eea;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.category-crumb-sep {
+  color: #ccc;
+  margin: 0 0.1rem;
+}
+
+.category-level-hint {
+  margin: 0.55rem 0 0;
+  font-size: 0.75rem;
+  color: #999;
+  text-align: center;
+}
+
+.category-level-hint.root-hint {
+  text-align: left;
+  padding-left: 0.15rem;
+}
+
+.category-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.category-grid--root {
+  grid-template-columns: 1fr;
+}
+
+.category-grid--child {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 400px) {
+  .category-grid--root {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.category-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.category-card:active {
+  transform: scale(0.98);
+}
+
+.category-card.root {
+  min-height: 7.5rem;
+}
+
+.category-card.child {
+  min-height: 6.5rem;
+}
+
+.category-card.active {
+  border-color: #667eea;
+  box-shadow: 0 6px 22px rgba(102, 126, 234, 0.28);
+}
+
+.category-card-cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(145deg, #eef1ff 0%, #f6f0ff 100%);
+  overflow: hidden;
+}
+
+.category-card.root .category-card-cover {
+  aspect-ratio: 2.2 / 1;
+}
+
+.category-card-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.category-card-cover.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.category-card-cover.placeholder span {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: rgba(102, 126, 234, 0.45);
+}
+
+.category-card.child .category-card-cover.placeholder span {
+  font-size: 1.35rem;
+}
+
+.category-card-body {
+  padding: 0.65rem 0.75rem 0.75rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.category-card-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.category-card.root .category-card-title {
+  font-size: 0.95rem;
+}
+
+.category-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+}
+
+.category-card-tag {
+  font-size: 0.65rem;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.category-card-tag.free {
+  background: #f6ffed;
+  color: #389e0d;
+}
+
+.category-card-tag.paid {
+  background: #fff7e6;
+  color: #d48806;
+}
+
+.category-card-tag.ok {
+  background: #e6f4ff;
+  color: #1677ff;
+}
+
+.category-card-more {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #667eea;
+}
+
+.category-pay-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff7e6 0%, #ffe7ba 100%);
+  border: 1px solid #ffd591;
+}
+
+.category-pay-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.category-pay-text strong {
+  font-size: 0.82rem;
+  color: #ad4e00;
+}
+
+.category-pay-text span {
+  font-size: 0.72rem;
+  color: #8c5a00;
+  line-height: 1.4;
+}
+
+.category-pay-btn {
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fa8c16 0%, #d46b08 100%);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.category-pay-btn.category-pay-btn-block {
+  width: 100%;
+}
+
+.category-pay-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.duration-plans-label {
+  width: 100%;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ad6800;
+}
+
+.duration-plans {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.duration-plan-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.55rem 0.4rem;
+  border: 1.5px solid #ffd591;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.duration-plan-card.active {
+  border-color: #fa8c16;
+  background: linear-gradient(160deg, #fff7e6 0%, #ffe7ba 100%);
+  box-shadow: 0 2px 8px rgba(250, 140, 22, 0.25);
+}
+
+.duration-plan-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ad4e00;
+  line-height: 1.2;
+}
+
+.duration-plan-card.active .duration-plan-name {
+  color: #d46b08;
+}
+
+.duration-plan-sub {
+  font-size: 0.65rem;
+  color: #b8860b;
+  line-height: 1.2;
+}
+
 .paper-filters {
   display: flex;
   gap: 0.5rem;

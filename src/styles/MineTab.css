@@ -157,6 +157,13 @@
   font-weight: 600;
 }
 
+.debug-token-btn.secondary {
+  border-color: #d48806;
+  color: #ad6800;
+  font-weight: 600;
+  background: #fff7e6;
+}
+
 .debug-token-btn.danger {
   border-color: #ffa39e;
   color: #cf1322;
@@ -180,6 +187,15 @@
 
 .debug-token-error {
   color: #cf1322;
+}
+
+.mine-app-version {
+  margin-top: 1.25rem;
+  padding-bottom: 0.5rem;
+  text-align: center;
+  font-size: 0.72rem;
+  color: #bbb;
+  letter-spacing: 0.02em;
 }
 
 .mine-tab .logout-btn {

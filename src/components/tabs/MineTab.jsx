@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { APP_VERSION } from '../../config/appVersion'
 import { useAuth } from '../../contexts/AuthContext'
 import { getAccessToken, getUserInfo, isUsingDebugToken } from '../../utils/auth'
 import {
@@ -40,6 +41,42 @@ function MineTab() {
     refreshAuthState()
   }
 
+  const copyTokenToClipboard = async (text) => {
+    if (!text) return
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return
+    }
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.setAttribute('readonly', '')
+    ta.style.position = 'fixed'
+    ta.style.left = '-9999px'
+    document.body.appendChild(ta)
+    ta.select()
+    try {
+      document.execCommand('copy')
+    } finally {
+      document.body.removeChild(ta)
+    }
+  }
+
+  const handleCopyToken = async () => {
+    setDebugError('')
+    setDebugMessage('')
+    const token = getAccessToken()
+    if (!token) {
+      setDebugError('当前没有可复制的 Token')
+      return
+    }
+    try {
+      await copyTokenToClipboard(token)
+      setDebugMessage('Token 已复制到剪贴板')
+    } catch {
+      setDebugError('复制失败，请长按手动复制')
+    }
+  }
+
   const renderDebugPanel = () => {
     if (!showDebugPanel) return null
 
@@ -59,6 +96,9 @@ function MineTab() {
         <div className="debug-token-actions">
           <button type="button" className="debug-token-btn primary" onClick={handleApplyToken}>
             写入并应用
+          </button>
+          <button type="button" className="debug-token-btn secondary" onClick={handleCopyToken}>
+            复制当前 Token
           </button>
           <button type="button" className="debug-token-btn danger" onClick={handleClearDebugToken}>
             清除 Token
@@ -115,6 +155,8 @@ function MineTab() {
           </button>
         </>
       )}
+
+      <p className="mine-app-version">版本 {APP_VERSION}</p>
     </div>
   )
 }

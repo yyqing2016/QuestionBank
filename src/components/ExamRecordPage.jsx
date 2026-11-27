@@ -3,7 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CLIENT_TYPE } from '../config/api'
 import { useAuth } from '../contexts/AuthContext'
 import ConfirmDialog from './ConfirmDialog'
-import { saveQuestionAnswer, submitExamRecord } from '../utils/examRecord'
+import {
+  fetchExamRecordDetail,
+  saveQuestionAnswer,
+  submitExamRecord,
+} from '../utils/examRecord'
 import { apiRequest } from '../utils/request'
 import '../styles/ExamRecordPage.css'
 
@@ -148,8 +152,8 @@ function ExamRecordPage() {
     setAnswers(next)
   }, [])
 
-  const loadRecordDetail = useCallback(async (id) => {
-    const result = await apiRequest(`exam/record/get-detail?recordId=${id}`)
+  const loadRecordDetail = useCallback(async (id, { force = false } = {}) => {
+    const result = await fetchExamRecordDetail(id, { force })
     setDetail(result.data)
     syncAnswersFromDetail(result.data)
     return result.data
@@ -165,27 +169,31 @@ function ExamRecordPage() {
       })
       const newRecordId = result.data
       navigate(`/exam/record?recordId=${newRecordId}`, { replace: true })
-      await loadRecordDetail(newRecordId)
     } catch (err) {
       setError(err.message || '开始考试失败')
     } finally {
       setStarting(false)
       setLoading(false)
     }
-  }, [loadRecordDetail, navigate, paperId])
+  }, [navigate, paperId])
 
   useEffect(() => {
     if (!loggedIn) {
       openLogin()
-      return
+      return undefined
     }
+
+    let active = true
 
     const init = async () => {
       setLoading(true)
       setError('')
       try {
         if (recordId) {
-          await loadRecordDetail(recordId)
+          const data = await fetchExamRecordDetail(recordId)
+          if (!active) return
+          setDetail(data.data)
+          syncAnswersFromDetail(data.data)
         } else if (paperId) {
           await startExamAndLoad()
           return
@@ -193,14 +201,18 @@ function ExamRecordPage() {
           throw new Error('缺少作答记录或试卷参数')
         }
       } catch (err) {
+        if (!active) return
         setError(err.message || '加载失败')
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
     init()
-  }, [recordId, paperId, navigate, loggedIn, openLogin, loadRecordDetail, startExamAndLoad])
+    return () => {
+      active = false
+    }
+  }, [recordId, paperId, loggedIn, openLogin, startExamAndLoad, syncAnswersFromDetail])
 
   useEffect(() => {
     if (!detail?.deadlineTime) return undefined
@@ -329,7 +341,7 @@ function ExamRecordPage() {
       if (result.data !== true && result.data !== 'true') {
         throw new Error(result.msg || '交卷失败')
       }
-      const latest = await loadRecordDetail(recordId)
+      const latest = await loadRecordDetail(recordId, { force: true })
       setSubmitMessage(
         latest?.score != null
           ? `交卷成功，得分 ${latest.score} 分${latest.passed ? '，已及格' : ''}`

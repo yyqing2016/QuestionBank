@@ -13,6 +13,7 @@ function MainLayout() {
   const hideTabBar = (
     location.pathname.startsWith('/main/pay')
     || location.pathname.startsWith('/main/papers')
+    || location.pathname.startsWith('/main/paper-list')
   )
 
   return (

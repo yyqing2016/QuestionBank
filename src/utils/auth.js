@@ -32,8 +32,12 @@ export function isLoggedIn() {
   return Boolean(getAccessToken())
 }
 
+/**
+ * 是否与后端通信时可带 Token（含调试 Token、ACCESS_TOKEN 与 loginResp 内 token）
+ * 与 getAccessToken / isLoggedIn 保持一致，避免出现「界面已登录但首页不拉 record/page」等问题。
+ */
 export function hasUserSession() {
-  return Boolean(getStoredLogin()?.data?.accessToken || localStorage.getItem(TOKEN_KEY))
+  return Boolean(getAccessToken())
 }
 
 export function saveLoginData(data) {

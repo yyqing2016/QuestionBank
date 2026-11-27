@@ -1,33 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CLIENT_TYPE, CREATE_ORDER_URL, GOODS_TYPE_PAPER, PAPER_PAGE_URL } from '../../config/api'
-import { useAuth } from '../../contexts/AuthContext'
 import { getUserInfo, hasUserSession } from '../../utils/auth'
-import { buildLatestRecordByPaperId, fetchExamRecordPage } from '../../utils/examRecord'
-import { apiRequest } from '../../utils/request'
+import {
+  fetchQuestionCategoryTree,
+  findCategoryPathInTree,
+  getCategoryChildren,
+  getCategoryRecordId,
+  isCategoryLeaf,
+  isChargeTypeFree,
+  isChargeTypePaid,
+  normalizeCategoryTreeResponse,
+} from '../../utils/examCategory'
+import AlertDialog from '../AlertDialog'
 import '../../styles/IndexTab.css'
 
-const PAPER_TYPE_MAP = {
-  1: '固定卷',
-  2: '随机卷',
-}
-
-function buildPaperPageQuery({ pageNo, pageSize, name, paperType }) {
-  const params = new URLSearchParams({
-    pageNo: String(pageNo),
-    pageSize: String(pageSize),
-  })
-  if (name?.trim()) params.set('name', name.trim())
-  if (paperType) params.set('paperType', String(paperType))
-  return params.toString()
-}
-
-function getPaperActionType(paper) {
-  const isFree = paper.chargeType === 0
-  if (isFree) return 'free_exam'
-  if (paper.purchased) return 'exam'
-  return 'buy'
-}
+const CATEGORY_STORAGE_KEY = 'index_selected_category_id'
 
 function isAuthRelatedError(message) {
   return /未登录|登录|401|token|Token/i.test(message || '')
@@ -35,232 +22,176 @@ function isAuthRelatedError(message) {
 
 function IndexTab() {
   const navigate = useNavigate()
-  const { loggedIn, requireLogin } = useAuth()
   const userInfo = getUserInfo()
 
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [papers, setPapers] = useState([])
-  const [recordByPaperId, setRecordByPaperId] = useState({})
-  const [total, setTotal] = useState(0)
-  const [pageNo, setPageNo] = useState(1)
-  const [name, setName] = useState('')
-  const [paperType, setPaperType] = useState('')
-  const [actionPaperId, setActionPaperId] = useState(null)
-  const pageSize = 10
+  const [errorAlert, setErrorAlert] = useState(null)
+  const [categoryTree, setCategoryTree] = useState([])
+  const [categoryNavStack, setCategoryNavStack] = useState([])
+  const [categoriesLoading, setCategoriesLoading] = useState(true)
 
-  const loadRecordsForPapers = async (paperList) => {
-    if (!hasUserSession() || !paperList.length) {
-      setRecordByPaperId({})
+  const showErrorAlert = (message, retry) => {
+    if (!message) return
+    setErrorAlert({ message, retry })
+  }
+
+  const clearErrorAlert = () => setErrorAlert(null)
+
+  const openPaperListForCategory = (cat) => {
+    const cid = getCategoryRecordId(cat)
+    if (cid == null) return
+    const normalized = { ...cat, id: cid }
+    sessionStorage.setItem(CATEGORY_STORAGE_KEY, String(cid))
+    const categoryName = encodeURIComponent(normalized.name || normalized.categoryName || '')
+    navigate(`/main/paper-list?categoryId=${cid}&categoryName=${categoryName}`, {
+      state: { category: normalized },
+    })
+  }
+
+  const restoreCategoryNavFromTree = (tree) => {
+    const savedId = sessionStorage.getItem(CATEGORY_STORAGE_KEY)
+    if (!savedId) {
+      if (tree[0] && !isCategoryLeaf(tree[0])) {
+        setCategoryNavStack([tree[0]])
+      }
       return
     }
 
-    try {
-      const result = await fetchExamRecordPage({
-        pageNo: 1,
-        pageSize: 200,
-        recordType: 2,
-      })
-      setRecordByPaperId(
-        buildLatestRecordByPaperId(result.data?.list || [], paperList.map((p) => p.id)),
-      )
-    } catch {
-      setRecordByPaperId({})
+    const path = findCategoryPathInTree(tree, savedId)
+    if (!path?.length) return
+    if (path.length > 1) {
+      setCategoryNavStack(path.slice(0, -1))
     }
   }
 
-  const fetchPaperList = async (page = 1, filters = {}) => {
-    setLoading(true)
-    setError('')
-
-    const query = buildPaperPageQuery({
-      pageNo: page,
-      pageSize,
-      name: filters.name ?? name,
-      paperType: filters.paperType ?? paperType,
-    })
-
-    console.log('========== 首页试卷列表请求 ==========')
-    console.log('URL:', `${PAPER_PAGE_URL}?${query}`)
-    console.log('======================================')
-
+  const loadCategories = async () => {
+    setCategoriesLoading(true)
+    clearErrorAlert()
     try {
-      const result = await apiRequest(`exam/paper/page?${query}`, {
-        skipLoginPrompt: true,
+      const result = await fetchQuestionCategoryTree({
         skipAuth: !hasUserSession(),
       })
-      const paperList = result.data?.list || []
-      setPapers(paperList)
-      setTotal(result.data?.total || 0)
-      setPageNo(page)
-      await loadRecordsForPapers(paperList)
+      const tree = normalizeCategoryTreeResponse(result.data)
+      setCategoryTree(tree)
+      setCategoryNavStack([])
+      if (tree.length > 0) {
+        restoreCategoryNavFromTree(tree)
+      }
     } catch (err) {
-      if (!hasUserSession() && isAuthRelatedError(err.message)) {
-        setPapers([])
-        setTotal(0)
-        setRecordByPaperId({})
-      } else if (!isAuthRelatedError(err.message)) {
-        setError(err.message || '获取试卷列表失败')
+      if (!isAuthRelatedError(err.message)) {
+        showErrorAlert(err.message || '获取科目树失败', () => loadCategories())
       }
     } finally {
-      setLoading(false)
+      setCategoriesLoading(false)
     }
   }
 
-  const handleBuy = async (paper, e) => {
-    e.stopPropagation()
-    if (!requireLogin()) return
-    setActionPaperId(paper.id)
+  const currentLevelCategories = categoryNavStack.length === 0
+    ? categoryTree
+    : getCategoryChildren(categoryNavStack[categoryNavStack.length - 1])
 
-    const payload = {
-      goodsType: GOODS_TYPE_PAPER,
-      goodsId: paper.id,
-      clientType: CLIENT_TYPE,
-    }
-
-    console.log('========== 创建订单接口请求 ==========')
-    console.log('URL:', CREATE_ORDER_URL)
-    console.log('Body:', JSON.stringify(payload, null, 2))
-    console.log('======================================')
-
-    try {
-      const result = await apiRequest('exam/order/create', {
-        method: 'POST',
-        body: payload,
-      })
-      console.log('创建订单响应:', JSON.stringify(result, null, 2))
-
-      const order = result.data
-      if (!order?.payOrderId) {
-        throw new Error('创建订单失败，未返回支付单编号')
-      }
-
-      navigate(`/main/pay?payOrderId=${order.payOrderId}&autoPay=1`, { state: { order } })
-    } catch (err) {
-      setError(err.message || '创建订单失败')
-    } finally {
-      setActionPaperId(null)
-    }
+  const handleCategoryBreadcrumbRoot = () => {
+    setCategoryNavStack([])
   }
 
-  const handleStartExam = async (paper, e) => {
-    e.stopPropagation()
-    if (!requireLogin()) return
-    setActionPaperId(paper.id)
+  const handleCategoryBreadcrumbJump = (index) => {
+    setCategoryNavStack((prev) => prev.slice(0, index + 1))
+  }
 
-    const payload = { paperId: paper.id, clientType: CLIENT_TYPE }
-
-    console.log('========== 开始考试接口请求 ==========')
-    console.log('Body:', JSON.stringify(payload, null, 2))
-
-    try {
-      const result = await apiRequest('exam/record/start-exam', {
-        method: 'POST',
-        body: payload,
-      })
-      const recordId = result.data
-      console.log('作答记录编号:', recordId)
-      navigate(`/exam/record?recordId=${recordId}`)
-    } catch (err) {
-      setError(err.message || '开始做题失败')
-    } finally {
-      setActionPaperId(null)
+  const handleCategoryChange = (cat) => {
+    if (!isCategoryLeaf(cat)) {
+      setCategoryNavStack((prev) => [...prev, cat])
+      return
     }
-  }
-
-  const handleSearch = (e) => {
-    e.preventDefault()
-    fetchPaperList(1)
-  }
-
-  const handlePaperTypeChange = (type) => {
-    setPaperType(type)
-    fetchPaperList(1, { paperType: type })
+    openPaperListForCategory(cat)
   }
 
   useEffect(() => {
-    fetchPaperList(1)
+    let active = true
+    const run = async () => {
+      setCategoriesLoading(true)
+      clearErrorAlert()
+      try {
+        const result = await fetchQuestionCategoryTree({
+          skipAuth: !hasUserSession(),
+        })
+        if (!active) return
+        const tree = normalizeCategoryTreeResponse(result.data)
+        setCategoryTree(tree)
+        setCategoryNavStack([])
+        if (tree.length > 0) {
+          restoreCategoryNavFromTree(tree)
+        }
+      } catch (err) {
+        if (!active) return
+        if (!isAuthRelatedError(err.message)) {
+          showErrorAlert(err.message || '获取科目树失败', () => loadCategories())
+        }
+      } finally {
+        if (active) setCategoriesLoading(false)
+      }
+    }
+    run()
+    return () => {
+      active = false
+    }
   }, [])
 
-  useEffect(() => {
-    if (loggedIn && papers.length > 0) {
-      loadRecordsForPapers(papers)
-    } else if (!loggedIn) {
-      setRecordByPaperId({})
+  const isRootCategoryLevel = categoryNavStack.length === 0
+  const currentParentCategory = categoryNavStack[categoryNavStack.length - 1]
+
+  const handleCategoryBack = () => {
+    if (categoryNavStack.length <= 1) {
+      handleCategoryBreadcrumbRoot()
+    } else {
+      handleCategoryBreadcrumbJump(categoryNavStack.length - 2)
     }
-  }, [loggedIn])
-
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-
-  const handleViewRecord = (e) => {
-    e.stopPropagation()
-    if (!requireLogin()) return
-    navigate('/main/records')
   }
 
-  const renderActionButton = (paper) => {
-    const actionType = getPaperActionType(paper)
-    const isLoading = actionPaperId === paper.id
-    const hasRecord = Boolean(recordByPaperId[paper.id])
-    const canExam = actionType === 'free_exam' || actionType === 'exam'
-
-    if (canExam && hasRecord) {
-      return (
-        <div className="paper-action-group">
-          <button
-            type="button"
-            className="paper-action-btn secondary"
-            disabled={isLoading}
-            onClick={handleViewRecord}
-          >
-            查看记录
-          </button>
-          <button
-            type="button"
-            className="paper-action-btn primary"
-            disabled={isLoading}
-            onClick={(e) => handleStartExam(paper, e)}
-          >
-            {isLoading ? '处理中...' : '重新答题'}
-          </button>
-        </div>
-      )
-    }
-
-    if (actionType === 'free_exam') {
-      return (
-        <button
-          type="button"
-          className="paper-action-btn primary"
-          disabled={isLoading}
-          onClick={(e) => handleStartExam(paper, e)}
-        >
-          {isLoading ? '处理中...' : '免费做题'}
-        </button>
-      )
-    }
-
-    if (actionType === 'exam') {
-      return (
-        <button
-          type="button"
-          className="paper-action-btn primary"
-          disabled={isLoading}
-          onClick={(e) => handleStartExam(paper, e)}
-        >
-          {isLoading ? '处理中...' : '立即做题'}
-        </button>
-      )
-    }
+  const renderCategoryCard = (cat) => {
+    const chipId = getCategoryRecordId(cat)
+    const isParent = !isCategoryLeaf(cat)
+    const active = isParent
+      ? categoryNavStack.some((n) => String(getCategoryRecordId(n)) === String(chipId))
+      : false
+    const title = cat.name || cat.categoryName || `科目 ${chipId ?? ''}`
+    const paid = isChargeTypePaid(cat.chargeType)
 
     return (
       <button
+        key={chipId ?? title}
         type="button"
-        className="paper-action-btn buy"
-        disabled={isLoading}
-        onClick={(e) => handleBuy(paper, e)}
+        role="tab"
+        aria-selected={active}
+        className={`category-card${active ? ' active' : ''}${isParent ? ' has-children' : ' leaf'}${isRootCategoryLevel ? ' root' : ' child'}`}
+        onClick={() => handleCategoryChange(cat)}
       >
-        {isLoading ? '处理中...' : '立即购买'}
+        {cat.coverUrl ? (
+          <div className="category-card-cover">
+            <img src={cat.coverUrl} alt="" loading="lazy" />
+          </div>
+        ) : (
+          <div className="category-card-cover placeholder" aria-hidden="true">
+            <span>{String(title).charAt(0) || '科'}</span>
+          </div>
+        )}
+        <div className="category-card-body">
+          <p className="category-card-title">{title}</p>
+          <div className="category-card-meta">
+            {isChargeTypeFree(cat.chargeType) ? (
+              <span className="category-card-tag free">免费</span>
+            ) : paid ? (
+              <span className="category-card-tag paid">付费</span>
+            ) : null}
+            {cat.purchased === true && paid && (
+              <span className="category-card-tag ok">已开通</span>
+            )}
+            {isParent ? (
+              <span className="category-card-more">进入</span>
+            ) : (
+              <span className="category-card-more">试卷</span>
+            )}
+          </div>
+        </div>
       </button>
     )
   }
@@ -272,86 +203,78 @@ function IndexTab() {
         <p>{userInfo?.nickname ? `欢迎回来，${userInfo.nickname}` : '欢迎使用在线题库'}</p>
       </div>
 
-      <form className="paper-filters" onSubmit={handleSearch}>
-        <input
-          type="search"
-          className="filter-input"
-          placeholder="搜索试卷名称"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button type="submit" className="filter-search-btn">搜索</button>
-      </form>
-
-      <div className="paper-type-tabs">
-        <button type="button" className={paperType === '' ? 'active' : ''} onClick={() => handlePaperTypeChange('')}>
-          全部
-        </button>
-        <button type="button" className={paperType === '1' ? 'active' : ''} onClick={() => handlePaperTypeChange('1')}>
-          固定卷
-        </button>
-        <button type="button" className={paperType === '2' ? 'active' : ''} onClick={() => handlePaperTypeChange('2')}>
-          随机卷
-        </button>
-      </div>
-
-      {loading && (
-        <div className="tab-status">
-          <div className="spinner" />
-          <p>加载中...</p>
-        </div>
-      )}
-
-      {error && (
-        <div className="tab-error">
-          <p>{error}</p>
-          <button type="button" onClick={() => { setError(''); fetchPaperList(pageNo) }}>重试</button>
-        </div>
-      )}
-
-      {!loading && !error && papers.length === 0 && (
-        <div className="tab-empty">暂无试卷</div>
-      )}
-
-      {!loading && papers.length > 0 && (
-        <ul className="paper-list">
-          {papers.map((paper) => (
-            <li key={paper.id} className="paper-card">
-              <div className="paper-title">{paper.name}</div>
-              <div className="paper-meta">
-                <span>{PAPER_TYPE_MAP[paper.paperType] || '试卷'}</span>
-                <span>总分 {paper.totalScore ?? '-'} / 及格 {paper.passScore ?? '-'}</span>
-                <span>{paper.durationMinutes ? `${paper.durationMinutes} 分钟` : '不限时'}</span>
-              </div>
-              <div className="paper-card-footer">
-                <div className="paper-tags">
-                  {paper.chargeType === 0 ? (
-                    <span className="tag free">免费</span>
-                  ) : (
-                    <span className="tag paid">¥{paper.price ?? 0}</span>
-                  )}
-                  {paper.purchased && paper.chargeType !== 0 && (
-                    <span className="tag ok">已购买</span>
-                  )}
+      {(categoriesLoading || categoryTree.length > 0) && (
+        <div className="category-section">
+          <div className="category-section-label">科目</div>
+          {categoriesLoading ? (
+            <div className="category-loading">加载科目...</div>
+          ) : (
+            <>
+              {!isRootCategoryLevel && (
+                <div className="category-subpanel">
+                  <div className="category-subpanel-head">
+                    <button type="button" className="category-back-btn" onClick={handleCategoryBack}>
+                      ← 返回
+                    </button>
+                    <span className="category-subpanel-title">
+                      {currentParentCategory?.name || currentParentCategory?.categoryName || '下级科目'}
+                    </span>
+                  </div>
+                  <div className="category-breadcrumb" aria-label="科目层级">
+                    <button type="button" className="category-crumb" onClick={handleCategoryBreadcrumbRoot}>
+                      全部科目
+                    </button>
+                    {categoryNavStack.map((item, index) => (
+                      <span key={getCategoryRecordId(item)} className="category-crumb-wrap">
+                        <span className="category-crumb-sep">›</span>
+                        <button
+                          type="button"
+                          className="category-crumb"
+                          onClick={() => handleCategoryBreadcrumbJump(index)}
+                        >
+                          {item.name || item.categoryName}
+                        </button>
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                {renderActionButton(paper)}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+              )}
 
-      {!loading && total > pageSize && (
-        <div className="tab-pagination">
-          <button type="button" disabled={pageNo <= 1} onClick={() => fetchPaperList(pageNo - 1)}>
-            上一页
-          </button>
-          <span>{pageNo} / {totalPages}（共 {total} 条）</span>
-          <button type="button" disabled={pageNo >= totalPages} onClick={() => fetchPaperList(pageNo + 1)}>
-            下一页
-          </button>
+              <div
+                className={`category-grid${isRootCategoryLevel ? ' category-grid--root' : ' category-grid--child'}`}
+                role="tablist"
+                aria-label="选择题库科目"
+              >
+                {currentLevelCategories.map((cat) => renderCategoryCard(cat))}
+              </div>
+
+              {categoryTree.length > 0 && currentLevelCategories.length === 0 && (
+                <p className="category-level-hint">该分类下暂无子科目</p>
+              )}
+              {categoryTree.length > 0
+                && currentLevelCategories.every((c) => !isCategoryLeaf(c))
+                && currentLevelCategories.length > 0
+                && !isRootCategoryLevel && (
+                <p className="category-level-hint">请选择最后一级科目</p>
+              )}
+            </>
+          )}
         </div>
       )}
+
+      {!categoriesLoading && categoryTree.length === 0 && (
+        <div className="tab-empty">暂无科目</div>
+      )}
+
+      <AlertDialog
+        open={!!errorAlert}
+        title="提示"
+        message={errorAlert?.message}
+        confirmText="知道了"
+        retryText={errorAlert?.retry ? '重试' : undefined}
+        onRetry={errorAlert?.retry}
+        onClose={clearErrorAlert}
+      />
     </div>
   )
 }

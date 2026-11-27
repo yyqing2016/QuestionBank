@@ -3,11 +3,13 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ExamRecordPage from './components/ExamRecordPage'
 import PaperDetailPage from './components/PaperDetailPage'
 import IndexTab from './components/tabs/IndexTab'
+import PaperListTab from './components/tabs/PaperListTab'
 import MineTab from './components/tabs/MineTab'
 import OrderTab from './components/tabs/OrderTab'
 import RecordTab from './components/tabs/RecordTab'
 import WrongTab from './components/tabs/WrongTab'
 import MainLayout from './layouts/MainLayout'
+import { APP_VERSION } from './config/appVersion'
 import { isWeChatBrowser } from './utils/wechat'
 import './styles/App.css'
 
@@ -15,8 +17,6 @@ function PaperDetailRedirect() {
   const location = useLocation()
   return <Navigate to={`/main/pay${location.search}`} replace />
 }
-
-const APP_VERSION = 'v2.5.0'
 
 function WeChatOnlyPage({ children }) {
   const [isWeChat, setIsWeChat] = useState(false)
@@ -58,6 +58,7 @@ function App() {
 
       <Route path="/main" element={<MainLayout />}>
         <Route index element={<IndexTab />} />
+        <Route path="paper-list" element={<PaperListTab />} />
         <Route path="records" element={<RecordTab />} />
         <Route path="wrong" element={<WrongTab />} />
         <Route path="papers" element={<OrderTab />} />

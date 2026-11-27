@@ -4,6 +4,29 @@ import {
   EXAM_RECORD_SUBMIT_URL,
 } from '../config/api'
 import { apiRequest } from './request'
+import { dedupedGetRequest } from './requestDedupe'
+
+/**
+ * 作答记录详情 GET /app-api/exam/record/get-detail?recordId=
+ */
+export async function fetchExamRecordDetail(recordId, { force = false } = {}) {
+  const id = encodeURIComponent(recordId)
+  const cacheKey = `record-detail:${recordId}`
+
+  const load = async () => {
+    console.log('========== 作答记录详情 ==========')
+    console.log('recordId:', recordId)
+    const result = await apiRequest(`exam/record/get-detail?recordId=${id}`)
+    console.log('作答记录详情响应:', JSON.stringify(result, null, 2))
+    return result
+  }
+
+  if (force) {
+    return load()
+  }
+
+  return dedupedGetRequest(cacheKey, load)
+}
 
 /**
  * 获得我的作答记录分页
@@ -22,14 +45,18 @@ export async function fetchExamRecordPage({ pageNo = 1, pageSize = 10, recordTyp
   }
 
   const query = params.toString()
-  console.log('========== 作答记录分页接口请求 ==========')
-  console.log('URL:', `${EXAM_RECORD_PAGE_URL}?${query}`)
-  console.log('Method: GET')
-  console.log('==========================================')
+  const cacheKey = `record-page:${query}`
 
-  const result = await apiRequest(`exam/record/page?${query}`)
-  console.log('作答记录分页响应:', JSON.stringify(result, null, 2))
-  return result
+  return dedupedGetRequest(cacheKey, async () => {
+    console.log('========== 作答记录分页接口请求 ==========')
+    console.log('URL:', `${EXAM_RECORD_PAGE_URL}?${query}`)
+    console.log('Method: GET')
+    console.log('==========================================')
+
+    const result = await apiRequest(`exam/record/page?${query}`)
+    console.log('作答记录分页响应:', JSON.stringify(result, null, 2))
+    return result
+  })
 }
 
 function isNewerRecord(next, current) {

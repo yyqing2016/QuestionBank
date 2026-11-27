@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import LoginModal, { useOAuthCallback } from '../components/LoginModal'
 import { clearLoginData, hasUserSession } from '../utils/auth'
+import { clearQuestionCategoryTreeCache } from '../utils/examCategory'
+import { clearDedupedGetCache } from '../utils/requestDedupe'
 import { clearManualTokenOnly } from '../utils/debugToken'
 import { setOpenLoginHandler } from '../utils/authBridge'
 
@@ -23,6 +25,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const handleLoginSuccess = useCallback(() => {
+    clearQuestionCategoryTreeCache()
+    clearDedupedGetCache()
     setLoggedIn(true)
     setLoginOpen(false)
   }, [])
@@ -37,6 +41,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const logout = useCallback(() => {
+    clearQuestionCategoryTreeCache()
+    clearDedupedGetCache()
     clearLoginData()
     clearManualTokenOnly()
     setLoggedIn(false)
