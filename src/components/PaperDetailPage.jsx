@@ -3,7 +3,10 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { CLIENT_TYPE, GOODS_TYPE_CATEGORY, GOODS_TYPE_PAPER } from '../config/api'
 import { useAuth } from '../contexts/AuthContext'
 import { ensureWeChatPayReady, payExamOrder } from '../utils/examPay'
+import { clearQuestionCategoryTreeCache } from '../utils/examCategory'
 import { createExamOrder } from '../utils/examOrder'
+import { markPaperListNeedsRefresh } from '../utils/paperListRefresh'
+import { clearDedupedGetCache } from '../utils/requestDedupe'
 import { apiRequest } from '../utils/request'
 import '../styles/PaperDetailPage.css'
 
@@ -71,6 +74,19 @@ function PaperDetailPage() {
   })
   const autoPayTriedRef = useRef(false)
 
+  const resolveCategoryIdAfterPay = () => {
+    if (categoryIdParam) return categoryIdParam
+    if (location.state?.goodsType === 'category' && location.state?.categoryId != null) {
+      return location.state.categoryId
+    }
+    if (detail?.categoryId != null) return detail.categoryId
+    const goodsType = location.state?.order?.goodsType ?? detail?.goodsType
+    if (goodsType === GOODS_TYPE_CATEGORY || location.state?.goodsType === 'category') {
+      return detail?.goodsId ?? location.state?.order?.goodsId
+    }
+    return null
+  }
+
   const handlePayOrder = async (targetPayOrderId) => {
     const payOrderId = targetPayOrderId || payOrderIdParam || detail?.payOrderId
     if (!payOrderId) return
@@ -84,6 +100,21 @@ function PaperDetailPage() {
         onSuccess: () => {
           setPayMessage('支付成功')
           setDetail((current) => markOrderPaid(current || { payOrderId }))
+          clearQuestionCategoryTreeCache()
+          clearDedupedGetCache()
+          const categoryId = resolveCategoryIdAfterPay()
+          if (categoryId != null) {
+            markPaperListNeedsRefresh(categoryId)
+            const categoryName =
+              detail?.categoryName
+              || location.state?.order?.categoryName
+              || location.state?.categoryName
+              || ''
+            const nameQ = categoryName
+              ? `&categoryName=${encodeURIComponent(categoryName)}`
+              : ''
+            navigate(`/main/paper-list?categoryId=${categoryId}${nameQ}`, { replace: true })
+          }
         },
         onCancel: () => {
           setError('用户取消支付')
