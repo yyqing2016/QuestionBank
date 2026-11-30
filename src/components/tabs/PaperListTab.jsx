@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CLIENT_TYPE } from '../../config/api'
+import { CLIENT_TYPE, GOODS_TYPE_CATEGORY } from '../../config/api'
 import { useAuth } from '../../contexts/AuthContext'
 import { hasUserSession } from '../../utils/auth'
 import {
   fetchQuestionCategoryDetail,
+  getCategoryPriceByDuration,
   getCategoryRecordId,
   isCategoryEntitled,
   isChargeTypeFree,
   isChargeTypePaid,
   isCategoryFree,
 } from '../../utils/examCategory'
+import {
+  CATEGORY_DURATION_PLANS,
+  createExamOrder,
+  getCategoryDurationLabel,
+} from '../../utils/examOrder'
 import { consumePaperListRefresh } from '../../utils/paperListRefresh'
 import { buildLatestRecordByPaperId, fetchExamRecordPage } from '../../utils/examRecord'
 import { fetchPaperPageByQuery } from '../../utils/examPaper'
@@ -72,6 +78,8 @@ function PaperListTab() {
   const [pageNo, setPageNo] = useState(1)
   const [name, setName] = useState('')
   const [actionPaperId, setActionPaperId] = useState(null)
+  const [actionCategoryId, setActionCategoryId] = useState(null)
+  const [durationMonths, setDurationMonths] = useState(1)
   const pageSize = 10
 
   const categoryId = categoryIdParam || getCategoryRecordId(category)
@@ -160,7 +168,12 @@ function PaperListTab() {
       setLoading(true)
       clearErrorAlert()
 
-      if (refreshAfterPay) {
+      const shouldLoadCategoryDetail =
+        refreshAfterPay
+        || !category
+        || category.chargeType === undefined
+
+      if (shouldLoadCategoryDetail) {
         try {
           const catResult = await fetchQuestionCategoryDetail(categoryId, {
             skipAuth: !hasUserSession(),
@@ -233,6 +246,40 @@ function PaperListTab() {
     fetchPaperList(1)
   }
 
+  const handleBuyCategory = async () => {
+    if (!requireLogin()) return
+    if (!categoryId) return
+
+    clearErrorAlert()
+    setActionCategoryId(categoryId)
+
+    try {
+      const result = await createExamOrder({
+        goodsType: GOODS_TYPE_CATEGORY,
+        goodsId: Number(categoryId),
+        clientType: CLIENT_TYPE,
+        durationMonths,
+      })
+      const order = result.data
+      if (!order?.payOrderId) {
+        throw new Error('创建订单失败，未返回支付单编号')
+      }
+      navigate(`/main/pay?payOrderId=${order.payOrderId}&autoPay=1&categoryId=${encodeURIComponent(String(categoryId))}`, {
+        state: {
+          order,
+          goodsType: 'category',
+          categoryId,
+          durationMonths,
+          categoryName: category?.name || category?.categoryName,
+        },
+      })
+    } catch (err) {
+      showErrorAlert(err.message || '创建订单失败')
+    } finally {
+      setActionCategoryId(null)
+    }
+  }
+
   const handleStartExam = async (paper, e) => {
     e.stopPropagation()
     if (!requireLogin()) return
@@ -258,6 +305,21 @@ function PaperListTab() {
 
   const categoryTitle =
     category?.name || category?.categoryName || searchParams.get('categoryName') || '试卷列表'
+
+  const categoryNeedsPay =
+    category
+    && isChargeTypePaid(category.chargeType)
+    && category.purchased !== true
+    && !isCategoryEntitled(category)
+
+  const categoryDisplayPrice = category
+    ? getCategoryPriceByDuration(category, durationMonths)
+    : 0
+
+  const categoryPayLoading =
+    actionCategoryId != null
+    && categoryId != null
+    && String(actionCategoryId) === String(categoryId)
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
@@ -317,6 +379,39 @@ function PaperListTab() {
           </p>
         </div>
       </header>
+
+      {categoryNeedsPay && (
+        <div className="category-pay-banner">
+          <div className="category-pay-text">
+            <strong>本科目为付费题库（按时长）</strong>
+            <span>开通后可练习本科目下试卷</span>
+          </div>
+          <p className="duration-plans-label">选择开通时长</p>
+          <div className="duration-plans" role="group" aria-label="选择开通套餐">
+            {CATEGORY_DURATION_PLANS.map((plan) => (
+              <button
+                key={plan.months}
+                type="button"
+                className={`duration-plan-card${durationMonths === plan.months ? ' active' : ''}`}
+                onClick={() => setDurationMonths(plan.months)}
+              >
+                <span className="duration-plan-name">{plan.label}</span>
+                <span className="duration-plan-sub">{plan.subtitle}</span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="category-pay-btn category-pay-btn-block"
+            disabled={categoryPayLoading}
+            onClick={handleBuyCategory}
+          >
+            {categoryPayLoading
+              ? '处理中...'
+              : `立即开通${getCategoryDurationLabel(durationMonths)} ¥${categoryDisplayPrice}`}
+          </button>
+        </div>
+      )}
 
       <form className="paper-filters" onSubmit={handleSearch}>
         <input

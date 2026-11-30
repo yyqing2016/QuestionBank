@@ -99,6 +99,21 @@ function isCompletedRecord(status) {
   return status === 3
 }
 
+function sortQuestions(list) {
+  return [...(list || [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+}
+
+function findQuestionIndexByLastId(questions, lastQuestionId) {
+  if (lastQuestionId == null || lastQuestionId === '') return -1
+  const target = String(lastQuestionId)
+  return sortQuestions(questions).findIndex(
+    (q) =>
+      String(q.questionId) === target
+      || String(q.id) === target
+      || String(q.answerId) === target,
+  )
+}
+
 function ExamRecordPage() {
   const navigate = useNavigate()
   const { loggedIn, openLogin } = useAuth()
@@ -120,6 +135,7 @@ function ExamRecordPage() {
   const [reviewFilter, setReviewFilter] = useState('')
   const [confirmDialog, setConfirmDialog] = useState(null)
   const questionStartTimeRef = useRef(Date.now())
+  const resumePromptedRef = useRef(null)
 
   const questions = useMemo(() => {
     const list = detail?.questions || []
@@ -152,12 +168,37 @@ function ExamRecordPage() {
     setAnswers(next)
   }, [])
 
-  const loadRecordDetail = useCallback(async (id, { force = false } = {}) => {
+  const promptResumeFromLastQuestion = useCallback((recordData, activeRecordId) => {
+    if (!recordData || recordData.status !== 0) return
+    const lastQuestionId = recordData.lastQuestionId
+    if (lastQuestionId == null || lastQuestionId === '') return
+    if (resumePromptedRef.current === String(activeRecordId)) return
+
+    const targetIndex = findQuestionIndexByLastId(recordData.questions, lastQuestionId)
+    if (targetIndex <= 0) return
+
+    resumePromptedRef.current = String(activeRecordId)
+    const questionNo = targetIndex + 1
+    setConfirmDialog({
+      title: '继续作答',
+      message: `检测到您有未完成的答题进度，是否从第 ${questionNo} 题继续作答？`,
+      confirmText: '从上次继续',
+      cancelText: '从头开始',
+      variant: 'primary',
+      onConfirm: () => setCurrentIndex(targetIndex),
+      onCancel: () => setCurrentIndex(0),
+    })
+  }, [])
+
+  const loadRecordDetail = useCallback(async (id, { force = false, offerResume = false } = {}) => {
     const result = await fetchExamRecordDetail(id, { force })
     setDetail(result.data)
     syncAnswersFromDetail(result.data)
+    if (offerResume) {
+      promptResumeFromLastQuestion(result.data, id)
+    }
     return result.data
-  }, [syncAnswersFromDetail])
+  }, [syncAnswersFromDetail, promptResumeFromLastQuestion])
 
   const startExamAndLoad = useCallback(async () => {
     setStarting(true)
@@ -190,10 +231,11 @@ function ExamRecordPage() {
       setError('')
       try {
         if (recordId) {
-          const data = await fetchExamRecordDetail(recordId)
+          const result = await fetchExamRecordDetail(recordId)
           if (!active) return
-          setDetail(data.data)
-          syncAnswersFromDetail(data.data)
+          setDetail(result.data)
+          syncAnswersFromDetail(result.data)
+          promptResumeFromLastQuestion(result.data, recordId)
         } else if (paperId) {
           await startExamAndLoad()
           return
@@ -212,7 +254,12 @@ function ExamRecordPage() {
     return () => {
       active = false
     }
-  }, [recordId, paperId, loggedIn, openLogin, startExamAndLoad, syncAnswersFromDetail])
+  }, [recordId, paperId, loggedIn, openLogin, startExamAndLoad, syncAnswersFromDetail, promptResumeFromLastQuestion])
+
+  useEffect(() => {
+    resumePromptedRef.current = null
+    setCurrentIndex(0)
+  }, [recordId])
 
   useEffect(() => {
     if (!detail?.deadlineTime) return undefined
@@ -792,7 +839,10 @@ function ExamRecordPage() {
           confirmDialog?.onConfirm?.()
           setConfirmDialog(null)
         }}
-        onCancel={() => setConfirmDialog(null)}
+        onCancel={() => {
+          confirmDialog?.onCancel?.()
+          setConfirmDialog(null)
+        }}
       />
     </div>
   )
