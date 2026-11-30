@@ -1,5 +1,5 @@
 /**
- * 构建前自动递增 patch 版本，并写入 package.json、package-lock.json、src/config/appVersion.js
+ * 手动递增 patch：package.json、package-lock.json（发版时用，npm run build 不会自动执行）
  */
 import fs from 'fs'
 import path from 'path'
@@ -8,7 +8,6 @@ import { fileURLToPath } from 'url'
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pkgPath = path.join(root, 'package.json')
 const lockPath = path.join(root, 'package-lock.json')
-const appVersionPath = path.join(root, 'src/config/appVersion.js')
 
 function bumpPatch(version) {
   const parts = String(version).trim().split('.').map((n) => parseInt(n, 10))
@@ -35,9 +34,4 @@ if (fs.existsSync(lockPath)) {
   fs.writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`)
 }
 
-const appVersionSource = `/** 应用版本号（npm run build 时自动递增，与 package.json 同步） */
-export const APP_VERSION = 'v${next}'
-`
-fs.writeFileSync(appVersionPath, appVersionSource)
-
-console.log(`[bump-version] v${prev} → v${next}`)
+console.log(`[version:patch] v${prev} → v${next}（请重新 build / 重启 dev 后界面版本会更新）`)

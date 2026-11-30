@@ -1,13 +1,13 @@
 {
   "name": "question-bank-app",
   "private": true,
-  "version": "2.6.13",
+  "version": "2.6.14",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/bump-version.js",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "version:patch": "node scripts/bump-version.js"
   },
   "dependencies": {
     "react": "^18.2.0",

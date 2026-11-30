@@ -1,2 +1,2 @@
-/** 应用版本号（npm run build 时自动递增，与 package.json 同步） */
-export const APP_VERSION = 'v2.6.13'
+/** 版本号在构建时由 Vite 从 package.json 注入，改版本请编辑 package.json 或运行 npm run version:patch */
+export const APP_VERSION = __APP_VERSION__
